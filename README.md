@@ -52,6 +52,7 @@ The namespaced form, `/returngate:<name>`, works too. That's Paper, not a second
 - **A destination that refuses transfers:** the ping can't tell whether the destination has `accepts-transfers=true`. If it doesn't, the player is disconnected with an error instead of arriving. Set it before you install this.
 - **Up isn't the same as joinable:** the check only proves a Minecraft server answers. A full server, a whitelist or a ban still turns the player away after they've left.
 - **Bedrock players** through Geyser haven't been tested.
+- **Older clients on 26.3:** with ViaVersion and ViaBackwards 5.12.2, Paper 26.3 kicked 1.21.11 and 26.1 test bots with "Invalid move player packet" as soon as they moved. That's between Paper and Via, not ReturnGate, but it may affect real older clients too. It hasn't been tried with a real client.
 - **Vehicles:** riding anything that moves cancels the countdown, because the player moves.
 
 ## Testing
