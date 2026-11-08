@@ -34,8 +34,11 @@ final class StatusPing {
             handshake.write((port >> 8) & 0xFF);
             handshake.write(port & 0xFF);
             writeVarInt(handshake, 1); // next state: status
-            writePacket(out, handshake.toByteArray());
-            writePacket(out, new byte[] {0x00}); // status request
+            // Both packets in one write, so they go out together.
+            ByteArrayOutputStream request = new ByteArrayOutputStream();
+            writePacket(request, handshake.toByteArray());
+            writePacket(request, new byte[] {0x00}); // status request
+            out.write(request.toByteArray());
             out.flush();
 
             DataInputStream in = new DataInputStream(socket.getInputStream());
@@ -55,11 +58,9 @@ final class StatusPing {
         }
     }
 
-    private static void writePacket(DataOutputStream out, byte[] body) throws IOException {
-        ByteArrayOutputStream length = new ByteArrayOutputStream();
-        writeVarInt(length, body.length);
-        out.write(length.toByteArray());
-        out.write(body);
+    private static void writePacket(ByteArrayOutputStream out, byte[] body) {
+        writeVarInt(out, body.length);
+        out.writeBytes(body);
     }
 
     static void writeVarInt(ByteArrayOutputStream out, int value) {

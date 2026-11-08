@@ -16,6 +16,7 @@ record Settings(
         String commandName,
         List<String> aliases,
         int countdownSeconds,
+        boolean sounds,
         Map<String, String> messages) {
 
     static Settings from(FileConfiguration config) {
@@ -49,6 +50,7 @@ record Settings(
                 name,
                 aliases,
                 Math.max(1, config.getInt("countdown-seconds", 5)),
+                config.getBoolean("sounds", true),
                 Map.copyOf(messages));
     }
 

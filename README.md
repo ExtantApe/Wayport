@@ -4,15 +4,15 @@ A Paper plugin with one command that sends a player to another server after a 5-
 
 **Status:** pre-release. It has passed a bot test suite on throwaway Paper 26.1.2, 26.2 and 26.3 servers, each tried as the sending server. No real game client has been transferred with it yet. See [Testing](#testing).
 
-- Requires Paper 26.1 or newer and Java 25. It's a Paper plugin (`paper-plugin.yml`), built against the 26.1 API with no NMS. It doesn't run on 1.21.x or Spigot. [docs/26x-audit.md](docs/26x-audit.md) says which newer Paper APIs it uses and why.
+- Requires Paper 26.1 or newer and Java 25. It's a Paper plugin (`paper-plugin.yml`), built against the 26.1 API with no NMS. It doesn't run on 1.21.x or Spigot. [docs/26x-audit.md](docs/26x-audit.md) says which newer Paper APIs it uses and why. The owner's decisions about it are in [docs/decisions.md](docs/decisions.md).
 - Uses the vanilla transfer packet. The destination server needs `accepts-transfers=true` in `server.properties`. The server running ReturnGate doesn't.
 - Players keep their client version when they transfer. If the two servers are on different versions, each needs ViaVersion and ViaBackwards to accept the other's players.
 
 ## What it does
 
-1. A player runs the command. ReturnGate checks the destination is up and starts a 5-second countdown in the action bar.
-2. The countdown cancels if the player moves more than 0.1 blocks, takes any damage, gets a harmful potion effect, is teleported, dies or logs out. Turning your head doesn't count.
-3. At zero it checks the destination again. If it's up, the player is transferred. If not, the player is told and stays where they are.
+1. A player runs the command. ReturnGate checks the destination is up and starts a 5-second countdown. The seconds show in the action bar, with a soft tick each second that rises in pitch, so it can be followed by ear too.
+2. The countdown cancels if the player moves more than 0.1 blocks, takes any damage, gets a harmful potion effect, is teleported, dies or logs out. Turning your head doesn't count. The player hears a low note and reads why it stopped and how to try again: "Return cancelled: you moved. Stand still and run /returngate again."
+3. At zero it checks the destination again. If it's up, a chime plays and the player is transferred. If not, they're told it isn't reachable, that nothing has changed, and to try again in a minute.
 
 That's all it does. There are no homes, teleports, items or admin commands, and nothing about the player changes unless the transfer happens. Running the command again during a countdown doesn't start a second one.
 
@@ -23,7 +23,7 @@ That's all it does. There are no homes, teleports, items or admin commands, and 
 3. Set `accepts-transfers=true` on the destination server.
 4. Restart. Config changes only take effect after a restart.
 
-Until `destination.host` is set, the command tells players it isn't set up, and the console says why at startup.
+Until `destination.host` is set, the command tells players it isn't set up. Ops who run it are told exactly what's wrong and which file to fix, and the console says so at startup.
 
 ## Config
 
@@ -36,7 +36,8 @@ Until `destination.host` is set, the command tells players it isn't set up, and 
 | `command.name` | `returngate` | The command. |
 | `command.aliases` | none | Other names for it. |
 | `countdown-seconds` | `5` | How long to stand still. |
-| `messages.*` | | Everything players see, in MiniMessage, with `<destination>` and `<seconds>`. An empty message sends nothing. |
+| `sounds` | `true` | The tick, chime and cancel sounds. |
+| `messages.*` | | Everything players see, in MiniMessage, with `<destination>`, `<seconds>`, `<command>` and `<problem>`. An empty message sends nothing. |
 
 The namespaced form, `/returngate:<name>`, works too. That's Paper, not a second command.
 
@@ -57,7 +58,7 @@ The namespaced form, `/returngate:<name>`, works too. That's Paper, not a second
 
 `./gradlew build` runs the unit tests: the status ping against fake servers, config parsing and the movement check.
 
-`test/acceptance.mjs` runs mineflayer bots against two throwaway servers on 127.0.0.1, both with ViaVersion and ViaBackwards 5.12.2. By default ReturnGate runs on Paper 26.3 at port 25617 and sends players to Paper 26.2 at 25618. `RETURNGATE_SOURCE=26.2` or `26.1.2` runs ReturnGate on that version instead, sending players to 26.3. Starting the servers means accepting the Minecraft EULA, so you have to say so:
+`test/acceptance.mjs` runs mineflayer bots against one throwaway Paper server on 127.0.0.1:25617, with ViaVersion and ViaBackwards 5.12.2: 26.3 by default, or `RETURNGATE_SOURCE=26.2` or `26.1.2`. ReturnGate sends players back to that same server, and a small fake status responder stands in for the destination's server list ping, so the destination can be made to look up or down. `RETURNGATE_TWO_SERVERS=1` also runs a real destination on 25618 (26.2, or 26.3 when ReturnGate runs on an older version), to prove a transfer between versions. That needs two servers at once. Starting a server means accepting the Minecraft EULA, so you have to say so:
 
 ```sh
 ./gradlew clean build
@@ -68,13 +69,15 @@ RETURNGATE_TEST_JARS=/tmp/returngate-jars RETURNGATE_TEST_EULA=accept RETURNGATE
 
 A bot can't follow a transfer by itself. It records the transfer packet, checks the host and port, then reconnects to the destination the way a client does after a transfer.
 
-**Passed on all three versions:** the transfer to the configured host and port, and the bot arriving on the other server; the action bar countdown; one countdown however often the command is run; cancelling for a mob, another player, fall damage, fire, poison and instant damage, a teleport, death and logging out, with no transfer afterwards; a helpful effect not cancelling it; the destination offline, going down mid-countdown, a wrong host and a wrong port, each saying so once with inventory, position, health and effects unchanged; no permission; the console; an empty host; command names and aliases from config; only the one command added; a plugin reload, a data pack reload and a server stop during a countdown.
+Version 0.1.0 passed the two-server suite on all three versions, transferring bots from 26.3 to 26.2, and from 26.2 and 26.1.2 to 26.3. Version 0.2.0 changed only what players see and hear, and was tested with one server.
+
+**Passed on all three versions:** the transfer to the configured host and port, and the bot arriving after it; the action bar countdown and its sounds; the cancel message naming the configured command; one countdown however often the command is run; cancelling for a mob, another player, fall damage, fire, poison and instant damage, a teleport, death and logging out, with no transfer afterwards; a helpful effect not cancelling it; the destination offline, going down mid-countdown, a wrong host and a wrong port, each saying so once with inventory, position, health and effects unchanged; no permission; the console; an empty host, with ops told what to fix; command names and aliases from config; only the one command added; a plugin reload, a data pack reload and a server stop during a countdown.
 
 **Only on 26.1.2 and 26.2:** walking, jumping and repeated head turns. On Paper 26.3 behind ViaVersion 5.12.2, a 1.21.11 or 26.1 bot is kicked for "Invalid move player packet" after its second movement packet, and a single one is never applied. So on 26.3 the bots stand still, and a piston moves the player for the movement test. ReturnGate checks position the same way on both versions. Whether a real older client has the same trouble on 26.3 is unknown.
 
-**Mocked:** fall damage is applied with `/damage`, because a real fall means moving, which cancels first.
+**Mocked:** fall damage is applied with `/damage`, because a real fall means moving, which cancels first. In one-server runs the destination's status check is a fake responder, and the transfer goes back to the same server.
 
-**Not tested yet:** a real game client end to end, whether the destination's resource pack replaces this server's cleanly after a transfer, whether the countdown is easy to notice, and Bedrock players.
+**Not tested yet:** a real game client end to end, whether the destination's resource pack replaces this server's cleanly after a transfer, whether the countdown and its sounds are easy to notice, and Bedrock players.
 
 ## License
 

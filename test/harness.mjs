@@ -4,6 +4,7 @@ import { spawn, execSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, writeFileSync, copyFileSync, mkdirSync, rmSync, mkdtempSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import net from 'node:net'
 import mineflayer from 'mineflayer'
 
 export const sleep = ms => new Promise(r => setTimeout(r, ms))
@@ -131,6 +132,7 @@ export async function bot(username, { port, transferred = false, physics = true 
   b.chat_log = []
   b.bar_log = []
   b.transfers = []
+  b.sounds = []
   b.commands = new Set()
   b.on('messagestr', (m, position) => (position === 'game_info' ? b.bar_log : b.chat_log).push(m))
   b.on('actionBar', m => b.bar_log.push(m.toString()))
@@ -138,6 +140,7 @@ export async function bot(username, { port, transferred = false, physics = true 
   b._client.on('action_bar', d => b.bar_log.push(JSON.stringify(d)))
   b._client.on('system_chat', d => { if (d.isActionBar) b.bar_log.push(JSON.stringify(d)) })
   b._client.on('transfer', d => b.transfers.push(d))
+  for (const name of ['sound_effect', 'entity_sound_effect']) b._client.on(name, d => b.sounds.push(d))
   b._client.on('declare_commands', p => {
     const root = p.nodes[p.rootIndex]
     b.commands = new Set(root.children.map(i => p.nodes[i]?.extraNodeData?.name).filter(Boolean))
@@ -183,4 +186,32 @@ export function summary() {
   for (const f of failed) console.log('  FAILED: ' + f.name + (f.detail ? ' (' + f.detail + ')' : ''))
   if (failed.length) process.exitCode = 1
   return failed.length === 0
+}
+
+const varInt = n => { const out = []; do { let b = n & 0x7f; n >>>= 7; if (n) b |= 0x80; out.push(b) } while (n); return Buffer.from(out) }
+
+/**
+ * Stands in for the destination server's status check: answers a server list ping the way a Minecraft
+ * server does, so one real server is enough. stop() makes the destination look offline.
+ */
+export class FakeStatus {
+  sockets = new Set()
+  constructor(port) { this.port = port }
+  async start() {
+    const json = Buffer.from(JSON.stringify({ version: { name: 'fake', protocol: 775 }, players: { max: 1, online: 0 }, description: { text: 'fake' } }))
+    const body = Buffer.concat([varInt(0), varInt(json.length), json])
+    this.server = net.createServer(s => {
+      this.sockets.add(s); s.on('close', () => this.sockets.delete(s)); s.on('error', () => {})
+      s.once('data', () => s.end(Buffer.concat([varInt(body.length), body])))
+    })
+    await new Promise((resolve, reject) => { this.server.once('error', reject); this.server.listen(this.port, '127.0.0.1', resolve) })
+    return this
+  }
+  async stop() {
+    if (!this.server?.listening) return
+    for (const s of this.sockets) s.destroy()
+    await new Promise(r => this.server.close(r))
+  }
+  kill9() { return this.stop() }
+  errors() { return [] }
 }

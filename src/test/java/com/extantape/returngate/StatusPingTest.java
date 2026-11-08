@@ -22,10 +22,16 @@ class StatusPingTest {
     private static int serve(ServerSocket server, byte[] reply, long delayMs, AtomicReference<byte[]> received) {
         Thread t = new Thread(() -> {
             try (Socket s = server.accept()) {
-                s.setSoTimeout(2000);
+                s.setSoTimeout(300);
+                // Read whatever arrives until the client goes quiet, however it was split up.
+                ByteArrayOutputStream got = new ByteArrayOutputStream();
                 byte[] buf = new byte[512];
-                int n = s.getInputStream().read(buf);
-                if (received != null && n > 0) received.set(java.util.Arrays.copyOf(buf, n));
+                try {
+                    for (int n; (n = s.getInputStream().read(buf)) > 0; ) got.write(buf, 0, n);
+                } catch (java.net.SocketTimeoutException quiet) {
+                    // done reading
+                }
+                if (received != null) received.set(got.toByteArray());
                 if (delayMs > 0) Thread.sleep(delayMs);
                 if (reply != null) {
                     OutputStream out = s.getOutputStream();

@@ -6,6 +6,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.logging.Level;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -32,6 +34,11 @@ import org.bukkit.scheduler.BukkitTask;
 final class Gate implements Listener {
     /** How far a player can drift from where they stood, in blocks, before it counts as moving. */
     static final double MOVE_TOLERANCE = 0.1;
+
+    // Sound cues, so the countdown can be followed without watching the action bar.
+    private static final Sound TICK = Sound.sound(Key.key("block.note_block.hat"), Sound.Source.MASTER, 0.5f, 1.0f);
+    private static final Sound SENDING = Sound.sound(Key.key("block.note_block.chime"), Sound.Source.MASTER, 0.7f, 1.5f);
+    private static final Sound CANCELLED = Sound.sound(Key.key("block.note_block.bass"), Sound.Source.MASTER, 0.7f, 0.6f);
 
     private final JavaPlugin plugin;
     private final Settings settings;
@@ -60,7 +67,8 @@ final class Gate implements Listener {
     /** The command. */
     void request(Player player) {
         if (settings.problem() != null) {
-            send(player, "not-set-up");
+            // Ops get the reason, so they can fix it without reading the console.
+            send(player, player.isOp() ? "not-set-up-admin" : "not-set-up");
             return;
         }
         if (active.containsKey(player.getUniqueId())) {
@@ -71,19 +79,12 @@ final class Gate implements Listener {
         active.put(c.player, c);
         send(player, "starting");
         actionBar(player, "countdown", c.secondsLeft);
+        play(player, TICK, 1.0f);
         c.task = Bukkit.getScheduler().runTaskTimer(plugin, () -> tick(c), 1L, 1L);
         // Check the destination now too, so a player isn't kept waiting for a server that's down.
         ping(c, up -> {
             if (!up) end(c, "offline");
         });
-    }
-
-    boolean isCounting(UUID player) {
-        return active.containsKey(player);
-    }
-
-    int activeCount() {
-        return active.size();
     }
 
     private void tick(Countdown c) {
@@ -105,6 +106,8 @@ final class Gate implements Listener {
         c.secondsLeft--;
         if (c.secondsLeft > 0) {
             actionBar(player, "countdown", c.secondsLeft);
+            // The tick rises a little each second.
+            play(player, TICK, 1.0f + 0.15f * (settings.countdownSeconds() - c.secondsLeft));
             return;
         }
         c.checking = true;
@@ -121,6 +124,7 @@ final class Gate implements Listener {
             }
             stop(c);
             send(p, "sending");
+            play(p, SENDING, 1.0f);
             plugin.getLogger().info("Transferring " + p.getName() + " to " + settings.host() + ":" + settings.port());
             p.transfer(settings.host(), settings.port());
         });
@@ -161,7 +165,10 @@ final class Gate implements Listener {
         Player player = Bukkit.getPlayer(c.player);
         if (player != null && player.isOnline()) {
             player.sendActionBar(Component.empty());
-            if (messageKey != null) send(player, messageKey);
+            if (messageKey != null) {
+                send(player, messageKey);
+                play(player, CANCELLED, 1.0f);
+            }
         }
     }
 
@@ -213,6 +220,10 @@ final class Gate implements Listener {
         if (c != null) stop(c);
     }
 
+    private void play(Player player, Sound sound, float pitch) {
+        if (settings.sounds()) player.playSound(Sound.sound(sound).pitch(pitch).build(), Sound.Emitter.self());
+    }
+
     private void send(Player player, String key) {
         String template = settings.message(key);
         if (!template.isEmpty()) player.sendMessage(render(template, settings.countdownSeconds()));
@@ -226,6 +237,8 @@ final class Gate implements Listener {
     private Component render(String template, int seconds) {
         return MiniMessage.miniMessage().deserialize(template,
                 Placeholder.parsed("destination", settings.destinationName()),
-                Placeholder.unparsed("seconds", Integer.toString(seconds)));
+                Placeholder.unparsed("seconds", Integer.toString(seconds)),
+                Placeholder.unparsed("command", "/" + settings.commandName()),
+                Placeholder.unparsed("problem", settings.problem() == null ? "" : settings.problem()));
     }
 }

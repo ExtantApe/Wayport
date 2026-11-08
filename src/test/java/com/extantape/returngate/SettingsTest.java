@@ -43,7 +43,7 @@ class SettingsTest {
         Settings s = Settings.from(defaults());
         for (String key : List.of("starting", "countdown", "checking", "sending", "already-counting", "cancelled-moved",
                 "cancelled-damaged", "cancelled-effect", "cancelled-teleported", "cancelled-shutdown", "offline",
-                "not-set-up", "players-only")) {
+                "not-set-up", "not-set-up-admin", "players-only")) {
             assertFalse(s.message(key).isEmpty(), key);
         }
     }

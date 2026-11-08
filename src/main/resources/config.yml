@@ -22,18 +22,23 @@ command:
 # Seconds to stand still before the transfer.
 countdown-seconds: 5
 
-# MiniMessage. <destination> is the name above and <seconds> the seconds left. Leave a message empty to send nothing.
+# A soft tick each second, a chime when the transfer starts and a low note if it's cancelled.
+sounds: true
+
+# MiniMessage. <destination> is the name above, <seconds> the seconds left, <command> the command with its slash,
+# and <problem> what's wrong with this config. Leave a message empty to send nothing.
 messages:
-  starting: "<gray>Returning to <destination><gray> in <seconds> seconds. Stand still.</gray>"
-  countdown: "<gray>Returning to <destination><gray> in <white><seconds></white>…</gray>"
+  starting: "<gray>Returning to <destination><gray> in <seconds> seconds. Stand still, and don't take any damage.</gray>"
+  countdown: "<gray>Returning to <destination><gray> in <white><bold><seconds></bold></white>…</gray>"
   checking: "<gray>Checking <destination><gray>…</gray>"
   sending: "<gray>Sending you to <destination><gray>.</gray>"
-  already-counting: "<gray>You're already on your way. Stand still.</gray>"
-  cancelled-moved: "<red>Return cancelled: you moved.</red>"
-  cancelled-damaged: "<red>Return cancelled: you took damage.</red>"
-  cancelled-effect: "<red>Return cancelled: you were hit with a harmful effect.</red>"
-  cancelled-teleported: "<red>Return cancelled: you were teleported.</red>"
-  cancelled-shutdown: "<red>Return cancelled: this server is restarting.</red>"
-  offline: "<red><destination><red> isn't reachable right now. You're staying here.</red>"
-  not-set-up: "<red>The return command isn't set up yet.</red>"
+  already-counting: "<gray>You're already on your way. Stand still until it's done.</gray>"
+  cancelled-moved: "<red>Return cancelled: you moved.</red> <gray>Stand still and run <white><command></white> again.</gray>"
+  cancelled-damaged: "<red>Return cancelled: you took damage.</red> <gray>Stand still and run <white><command></white> again.</gray>"
+  cancelled-effect: "<red>Return cancelled: you were hit with a harmful effect.</red> <gray>Stand still and run <white><command></white> again.</gray>"
+  cancelled-teleported: "<red>Return cancelled: you were teleported.</red> <gray>Stand still and run <white><command></white> again.</gray>"
+  cancelled-shutdown: "<red>Return cancelled: this server is restarting.</red> <gray>Try again once it's back.</gray>"
+  offline: "<red><destination><red> isn't reachable right now. You're staying here, and nothing has changed.</red> <gray>Try again in a minute.</gray>"
+  not-set-up: "<red>The return command isn't set up yet.</red> <gray>Let a server admin know.</gray>"
+  not-set-up-admin: "<red>ReturnGate isn't set up: <problem>.</red> <gray>Fix plugins/ReturnGate/config.yml and restart the server.</gray>"
   players-only: "Only players can use this."

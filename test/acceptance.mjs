@@ -1,16 +1,22 @@
-// Acceptance tests for ReturnGate, with bots on two throwaway servers:
-//   source: Paper 26.3 on 127.0.0.1:25617, running ReturnGate
-//   destination: Paper 26.2 on 127.0.0.1:25618
-// RETURNGATE_SOURCE=26.2 or 26.1.2 runs ReturnGate on that version instead, sending players to 26.3.
-// Both run ViaVersion and ViaBackwards. Bots speak 1.21.11 and reach both servers through Via.
+// Acceptance tests for ReturnGate, with bots on one throwaway Paper 26.3 server on 127.0.0.1:25617.
+// RETURNGATE_SOURCE=26.2 or 26.1.2 runs it on that version instead.
+//
+// One server: ReturnGate sends players back to the same server, and a fake status responder on
+// 127.0.0.1:25628 stands in for the destination's server list ping, so it can be made to look up or down.
+// RETURNGATE_TWO_SERVERS=1 runs a real destination as well, on 127.0.0.1:25618: 26.2, or 26.3 when
+// ReturnGate runs on an older version. That proves a transfer between versions, but runs two servers at once.
+//
+// Servers run ViaVersion and ViaBackwards. Bots speak 1.21.11 and reach the servers through Via.
 // A bot can't follow a transfer by itself, so it records the transfer packet and reconnects the way a
 // client does after one (handshake intent 3).
 //
 // RETURNGATE_TEST_JARS=<folder> RETURNGATE_TEST_EULA=accept RETURNGATE_TEST_JAVA=<java 25> node test/acceptance.mjs
-import { JAR, freshServer, writeConfig, setProperty, Server, bot, settle, sleep, said, saidCount, check, summary, BASE } from './harness.mjs'
+import { JAR, freshServer, writeConfig, setProperty, Server, FakeStatus, bot, settle, sleep, said, saidCount, check, summary, BASE } from './harness.mjs'
 import path from 'node:path'
 
-const SRC_PORT = 25617, DEST_PORT = 25618
+const SRC_PORT = 25617, DEST_PORT = 25618, FAKE_PORT = 25628
+const TWO = process.env.RETURNGATE_TWO_SERVERS === '1'
+const TRANSFER_PORT = TWO ? DEST_PORT : SRC_PORT
 const SRC_V = process.env.RETURNGATE_SOURCE ?? '26.3', DEST_V = SRC_V === '26.3' ? '26.2' : '26.3'
 if (!['26.1.2', '26.2', '26.3'].includes(SRC_V)) throw new Error('RETURNGATE_SOURCE must be 26.1.2, 26.2 or 26.3')
 // See bot() in harness.mjs. On 26.3, behind ViaVersion 5.12.2, a 1.21.11 bot's movement packets are
@@ -24,11 +30,12 @@ const pistonPush = b => {
   src.send(`setblock ${p.x - 2} ${p.y} ${p.z} minecraft:redstone_block`)
 }
 const NAME = '<green>Test Destination</green>'
-const config = ({ host = '127.0.0.1', port = DEST_PORT, name = 'returngate', aliases = [] } = {}) => `
+const config = ({ host = '127.0.0.1', port = TRANSFER_PORT, name = 'returngate', aliases = [] } = {}) => `
 destination:
   name: "${NAME}"
   host: "${host}"
   port: ${port}
+${!TWO && host === '127.0.0.1' && port === TRANSFER_PORT ? `  check-port: ${FAKE_PORT}` : ''}
 command:
   name: ${name}
   aliases: [${aliases.join(', ')}]
@@ -40,7 +47,7 @@ const transferredTo = (b, port) => b.transfers.length === 1 && b.transfers[0].ho
 const T = { countdown: 5000, check: 3000 }
 const AFTER = T.countdown + T.check + 1500 // long enough for any countdown started now to have finished
 
-console.log(`Test servers in ${BASE}: ReturnGate on ${SRC_V}, destination ${DEST_V}, bot physics ${PHYS ? 'on' : 'off'}`)
+console.log(`Test servers in ${BASE}: ReturnGate on ${SRC_V}, destination ${TWO ? DEST_V : 'the same server, with a fake status check'}, bot physics ${PHYS ? 'on' : 'off'}`)
 let x = 0 // each bot gets its own spot, far enough from the others that nobody pushes anybody
 async function player(name, { op = true, port = SRC_PORT, server = src } = {}) {
   const b = await bot(name, { port, physics: physicsOn(port) })
@@ -67,7 +74,8 @@ const blockPos = b => b.entity.position.floored()
 
 // --- Baseline: the commands an op sees with no ReturnGate installed --------------------------------
 const srcDir = freshServer('source', { version: SRC_V, port: SRC_PORT })
-const destDir = freshServer('destination', { version: DEST_V, port: DEST_PORT })
+const destDir = TWO ? freshServer('destination', { version: DEST_V, port: DEST_PORT }) : null
+const startDest = () => (TWO ? new Server(destDir, DEST_V, DEST_PORT) : new FakeStatus(FAKE_PORT)).start()
 let src = await new Server(srcDir, SRC_V, SRC_PORT).start()
 let probe = await player('probe')
 await sleep(1000)
@@ -80,8 +88,8 @@ writeConfig(srcDir, config())
 const { copyFileSync } = await import('node:fs')
 copyFileSync(JAR, path.join(srcDir, 'plugins/ReturnGate.jar'))
 src = await new Server(srcDir, SRC_V, SRC_PORT).start()
-let dest = await new Server(destDir, DEST_V, DEST_PORT).start()
-check('ReturnGate loads on Paper ' + SRC_V, src.log.some(l => /\[ReturnGate\] Command \/returngate sends players to 127\.0\.0\.1:25618/.test(l)))
+let dest = await startDest()
+check('ReturnGate loads on Paper ' + SRC_V, src.log.some(l => new RegExp(`\\[ReturnGate\\] Command /returngate sends players to 127\\.0\\.0\\.1:${TRANSFER_PORT}`).test(l)))
 
 probe = await player('probe')
 await sleep(1000)
@@ -107,14 +115,16 @@ probe.quit()
   const turning = PHYS ? setInterval(() => b.look(Math.random() * Math.PI * 2, (Math.random() - 0.5) * 1.5, true), 150) : null
   await waitFor(() => b.transfers.length > 0, AFTER)
   clearInterval(turning)
-  check('counts down and sends the transfer packet to the configured host and port', ok && transferredTo(b, DEST_PORT), JSON.stringify(b.transfers))
+  check('counts down and sends the transfer packet to the configured host and port', ok && transferredTo(b, TRANSFER_PORT), JSON.stringify(b.transfers))
   if (PHYS) check('repeated head turns don\'t cancel it', !said(b, /cancelled/))
   check('the countdown shows in the action bar', b.bar_log.some(m => /Returning to/.test(m) && /Test Destination/.test(m) && /\b3\b/.test(m)), b.bar_log.slice(-3).join(' | '))
   check('says where it\'s sending you', said(b, /Sending you to Test Destination/))
-  b.quit()
+  const ticks = b.sounds.length
+  check('plays a sound each second and when it sends you', ticks >= 6, `${ticks} sounds`)
+  b.quit(); await sleep(500)
   let arrived = false, err = ''
-  try { const h = await bot('turner', { port: DEST_PORT, transferred: true, physics: physicsOn(DEST_PORT) }); arrived = !!h.entity; h.quit() } catch (e) { err = e.message }
-  check(`the bot follows the transfer into the ${DEST_V} server`, arrived, err)
+  try { const h = await bot('turner', { port: TRANSFER_PORT, transferred: true, physics: physicsOn(TRANSFER_PORT) }); arrived = !!h.entity; h.quit() } catch (e) { err = e.message }
+  check(TWO ? `the bot follows the transfer into the ${DEST_V} server` : 'the bot follows the transfer (back into the same server here)', arrived, err)
 }
 
 // Moving
@@ -125,6 +135,7 @@ probe.quit()
   if (PHYS) { b.setControlState('forward', true); await sleep(600); b.setControlState('forward', false) } else pistonPush(b)
   await sleep(AFTER)
   check(PHYS ? 'walking cancels it' : 'being moved a block by a piston cancels it', said(b, /cancelled: you moved/) && b.transfers.length === 0, b.chat_log.join(' | '))
+  check('the cancel message says how to try again, with the configured command', said(b, /Stand still and run \/returngate again/))
   b.quit()
 }
 if (PHYS) {
@@ -198,7 +209,7 @@ async function damageCase(name, label, act, re = /cancelled: you took damage/) {
   await sleep(800)
   src.send('effect give sped minecraft:speed 30 1')
   await waitFor(() => b.transfers.length > 0, AFTER)
-  check('a helpful effect (speed) doesn\'t cancel it', transferredTo(b, DEST_PORT) && !said(b, /cancelled/), b.chat_log.join(' | '))
+  check('a helpful effect (speed) doesn\'t cancel it', transferredTo(b, TRANSFER_PORT) && !said(b, /cancelled/), b.chat_log.join(' | '))
   b.quit()
 }
 
@@ -277,7 +288,7 @@ async function restartSource(yaml) {
   writeConfig(srcDir, yaml)
   src = await new Server(srcDir, SRC_V, SRC_PORT).start()
 }
-dest = await new Server(destDir, DEST_V, DEST_PORT).start()
+dest = await startDest()
 await restartSource(config({ port: 25619 }))
 {
   const b = await player('wrongport')
@@ -297,7 +308,7 @@ await restartSource(config({ host: '' }))
   check('an empty host is logged at startup', src.log.some(l => /\[ReturnGate\] Not set up: destination.host is empty/.test(l)))
   const b = await player('unset')
   b.chat('/returngate'); await sleep(2000)
-  check('an empty host: the command says it isn\'t set up', said(b, /isn't set up yet/) && !said(b, STARTED), b.chat_log.join(' | '))
+  check('an empty host: an op is told exactly what to fix', said(b, /ReturnGate isn't set up: destination\.host is empty\. Fix plugins\/ReturnGate\/config\.yml/) && !said(b, STARTED), b.chat_log.join(' | '))
   b.quit()
 }
 
@@ -310,7 +321,7 @@ await restartSource(config({ name: 'hop', aliases: ['hopback'] }))
   check('the command name and aliases come from config', JSON.stringify(added) === JSON.stringify(['hop', 'hopback', 'returngate:hop', 'returngate:hopback']), added.join(', '))
   const ok = await start(b, '/hopback')
   await waitFor(() => b.transfers.length > 0, AFTER)
-  check('an alias works', ok && transferredTo(b, DEST_PORT))
+  check('an alias works', ok && transferredTo(b, TRANSFER_PORT))
   b.quit()
 }
 await restartSource(config())
@@ -361,10 +372,10 @@ await restartSource(config())
 }
 
 // Control: a destination with accepts-transfers=false refuses. ReturnGate can't see that setting.
-await dest.stop()
-setProperty(destDir, 'accepts-transfers', 'false')
-dest = await new Server(destDir, DEST_V, DEST_PORT).start()
-{
+if (TWO) {
+  await dest.stop()
+  setProperty(destDir, 'accepts-transfers', 'false')
+  dest = await new Server(destDir, DEST_V, DEST_PORT).start()
   let refused = ''
   try { (await bot('refused', { port: DEST_PORT, transferred: true, physics: physicsOn(DEST_PORT) })).quit() } catch (e) { refused = e.message }
   check('control: a destination with accepts-transfers=false refuses a transferred player', /disconnected before spawning/.test(refused), refused)
