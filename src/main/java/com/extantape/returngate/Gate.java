@@ -1,0 +1,231 @@
+package com.extantape.returngate;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.logging.Level;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityPotionEffectEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectTypeCategory;
+import org.bukkit.scheduler.BukkitTask;
+
+/**
+ * Runs the countdowns. Each player has at most one. A countdown ends in exactly one way: a transfer,
+ * or a cancel that tells the player why. Nothing about the player is changed unless the transfer happens.
+ */
+final class Gate implements Listener {
+    /** How far a player can drift from where they stood, in blocks, before it counts as moving. */
+    static final double MOVE_TOLERANCE = 0.1;
+
+    private final JavaPlugin plugin;
+    private final Settings settings;
+    private final Map<UUID, Countdown> active = new HashMap<>();
+
+    Gate(JavaPlugin plugin, Settings settings) {
+        this.plugin = plugin;
+        this.settings = settings;
+    }
+
+    private static final class Countdown {
+        final UUID player;
+        final Location start;
+        BukkitTask task;
+        int ticks;
+        int secondsLeft;
+        boolean checking;
+
+        Countdown(UUID player, Location start, int seconds) {
+            this.player = player;
+            this.start = start;
+            this.secondsLeft = seconds;
+        }
+    }
+
+    /** The command. */
+    void request(Player player) {
+        if (settings.problem() != null) {
+            send(player, "not-set-up");
+            return;
+        }
+        if (active.containsKey(player.getUniqueId())) {
+            send(player, "already-counting");
+            return;
+        }
+        Countdown c = new Countdown(player.getUniqueId(), player.getLocation(), settings.countdownSeconds());
+        active.put(c.player, c);
+        send(player, "starting");
+        actionBar(player, "countdown", c.secondsLeft);
+        c.task = Bukkit.getScheduler().runTaskTimer(plugin, () -> tick(c), 1L, 1L);
+        // Check the destination now too, so a player isn't kept waiting for a server that's down.
+        ping(c, up -> {
+            if (!up) end(c, "offline");
+        });
+    }
+
+    boolean isCounting(UUID player) {
+        return active.containsKey(player);
+    }
+
+    int activeCount() {
+        return active.size();
+    }
+
+    private void tick(Countdown c) {
+        if (active.get(c.player) != c) {
+            c.task.cancel();
+            return;
+        }
+        Player player = Bukkit.getPlayer(c.player);
+        if (player == null || !player.isOnline()) {
+            end(c, null);
+            return;
+        }
+        if (moved(c.start, player.getLocation())) {
+            end(c, c.start.getWorld() == player.getWorld() ? "cancelled-moved" : "cancelled-teleported");
+            return;
+        }
+        if (c.checking) return;
+        if (++c.ticks % 20 != 0) return;
+        c.secondsLeft--;
+        if (c.secondsLeft > 0) {
+            actionBar(player, "countdown", c.secondsLeft);
+            return;
+        }
+        c.checking = true;
+        actionBar(player, "checking", 0);
+        ping(c, up -> {
+            if (!up) {
+                end(c, "offline");
+                return;
+            }
+            Player p = Bukkit.getPlayer(c.player);
+            if (p == null || !p.isOnline()) {
+                end(c, null);
+                return;
+            }
+            stop(c);
+            send(p, "sending");
+            plugin.getLogger().info("Transferring " + p.getName() + " to " + settings.host() + ":" + settings.port());
+            p.transfer(settings.host(), settings.port());
+        });
+    }
+
+    static boolean moved(Location start, Location now) {
+        if (start.getWorld() != now.getWorld()) return true;
+        return start.distanceSquared(now) > MOVE_TOLERANCE * MOVE_TOLERANCE;
+    }
+
+    /** Pings off the main thread, then hands the answer back on it if the countdown is still running. */
+    private void ping(Countdown c, Consumer<Boolean> then) {
+        String host = settings.checkHost();
+        int port = settings.checkPort();
+        int timeout = settings.checkTimeoutMs();
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            boolean up = StatusPing.isUp(host, port, timeout);
+            if (!up) plugin.getLogger().info("Destination check failed: " + host + ":" + port + " didn't answer");
+            if (!plugin.isEnabled()) return;
+            try {
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (active.get(c.player) == c) then.accept(up);
+                });
+            } catch (RuntimeException _) {
+                // The plugin was disabled in between: onDisable has already cancelled everything.
+            }
+        });
+    }
+
+    private void stop(Countdown c) {
+        if (c.task != null) c.task.cancel();
+        active.remove(c.player, c);
+    }
+
+    /** Ends a countdown without a transfer. messageKey null means say nothing. */
+    private void end(Countdown c, String messageKey) {
+        stop(c);
+        Player player = Bukkit.getPlayer(c.player);
+        if (player != null && player.isOnline()) {
+            player.sendActionBar(Component.empty());
+            if (messageKey != null) send(player, messageKey);
+        }
+    }
+
+    private void cancel(Player player, String messageKey) {
+        Countdown c = active.get(player.getUniqueId());
+        if (c != null) end(c, messageKey);
+    }
+
+    /** Ends every countdown. Called when the plugin is disabled, for a reload or a stop. */
+    void cancelAll() {
+        for (Countdown c : List.copyOf(active.values())) {
+            try {
+                end(c, "cancelled-shutdown");
+            } catch (RuntimeException e) {
+                plugin.getLogger().log(Level.WARNING, "Couldn't tell a player their return was cancelled", e);
+            }
+        }
+        active.clear();
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDamage(EntityDamageEvent event) {
+        if (event.getEntity() instanceof Player player) cancel(player, "cancelled-damaged");
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEffect(EntityPotionEffectEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        if (event.getAction() != EntityPotionEffectEvent.Action.ADDED && event.getAction() != EntityPotionEffectEvent.Action.CHANGED) return;
+        PotionEffect effect = event.getNewEffect();
+        if (effect != null && effect.getType().getCategory() == PotionEffectTypeCategory.HARMFUL) {
+            cancel(player, "cancelled-effect");
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTeleport(PlayerTeleportEvent event) {
+        cancel(event.getPlayer(), "cancelled-teleported");
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDeath(PlayerDeathEvent event) {
+        cancel(event.getPlayer(), "cancelled-damaged");
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent event) {
+        Countdown c = active.get(event.getPlayer().getUniqueId());
+        if (c != null) stop(c);
+    }
+
+    private void send(Player player, String key) {
+        String template = settings.message(key);
+        if (!template.isEmpty()) player.sendMessage(render(template, settings.countdownSeconds()));
+    }
+
+    private void actionBar(Player player, String key, int seconds) {
+        String template = settings.message(key);
+        if (!template.isEmpty()) player.sendActionBar(render(template, seconds));
+    }
+
+    private Component render(String template, int seconds) {
+        return MiniMessage.miniMessage().deserialize(template,
+                Placeholder.parsed("destination", settings.destinationName()),
+                Placeholder.unparsed("seconds", Integer.toString(seconds)));
+    }
+}

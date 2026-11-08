@@ -1,0 +1,186 @@
+// Test harness: throwaway Paper servers in a temp folder on 127.0.0.1, driven from their consoles,
+// with mineflayer bots as players. It never touches any folder it didn't create.
+import { spawn, execSync } from 'node:child_process'
+import { existsSync, readFileSync, readdirSync, writeFileSync, copyFileSync, mkdirSync, rmSync, mkdtempSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import mineflayer from 'mineflayer'
+
+export const sleep = ms => new Promise(r => setTimeout(r, ms))
+
+const ROOT = new URL('../', import.meta.url).pathname
+const LIBS = path.join(ROOT, 'build/libs/')
+const built = existsSync(LIBS) ? readdirSync(LIBS).filter(f => /^ReturnGate-.*\.jar$/.test(f)) : []
+if (built.length !== 1) throw new Error(`Run ./gradlew clean build first: expected one ReturnGate jar in build/libs, found ${built.length}`)
+export const JAR = path.join(LIBS, built[0])
+
+// test/fetch-jars.mjs puts paper-26.2.jar, paper-26.3.jar, ViaVersion.jar and ViaBackwards.jar here.
+export const JARS = process.env.RETURNGATE_TEST_JARS
+if (!JARS || !existsSync(path.join(JARS, 'paper-26.3.jar'))) throw new Error('Set RETURNGATE_TEST_JARS to the folder test/fetch-jars.mjs filled')
+// Starting a server means accepting Mojang's EULA. That's the owner's call, so it has to be said out loud.
+if (process.env.RETURNGATE_TEST_EULA !== 'accept') throw new Error('Set RETURNGATE_TEST_EULA=accept to accept the Minecraft EULA for these throwaway test servers')
+export const JAVA = process.env.RETURNGATE_TEST_JAVA ?? 'java'
+
+export const BASE = process.env.RETURNGATE_TEST_DIR ?? mkdtempSync(path.join(os.tmpdir(), 'returngate-test-'))
+mkdirSync(BASE, { recursive: true })
+
+/** A fresh server folder: flat world, 127.0.0.1 only, offline mode, with ViaVersion and ViaBackwards. */
+export function freshServer(name, { version, port, transfers = true, plugins = [] }) {
+  const dir = path.join(BASE, name)
+  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 })
+  mkdirSync(path.join(dir, 'plugins'), { recursive: true })
+  // Reuse the libraries Paper downloaded on an earlier run of the same version, if there was one.
+  const primed = path.join(BASE, `.primed-${version}`)
+  if (existsSync(primed)) for (const f of ['libraries', 'versions', 'cache']) if (existsSync(path.join(primed, f))) execSync(`cp -cR "${path.join(primed, f)}" "${path.join(dir, f)}"`)
+  copyFileSync(path.join(JARS, `paper-${version}.jar`), path.join(dir, 'paper.jar'))
+  for (const p of [path.join(JARS, 'ViaVersion.jar'), path.join(JARS, 'ViaBackwards.jar'), ...plugins]) copyFileSync(p, path.join(dir, 'plugins', path.basename(p)))
+  writeFileSync(path.join(dir, 'eula.txt'), 'eula=true\n')
+  writeFileSync(path.join(dir, 'server.properties'), [
+    'server-ip=127.0.0.1', `server-port=${port}`, 'online-mode=false', `accepts-transfers=${transfers}`,
+    'level-type=minecraft\\:flat', 'spawn-protection=0', 'spawn-monsters=false', 'difficulty=normal', 'pvp=true',
+    'white-list=false', 'enforce-whitelist=false', 'enable-query=false', 'enable-rcon=false', 'view-distance=4', 'simulation-distance=4', 'max-players=20',
+  ].join('\n') + '\n')
+  return dir
+}
+
+export function setProperty(dir, key, value) {
+  const p = path.join(dir, 'server.properties')
+  writeFileSync(p, readFileSync(p, 'utf8').replace(new RegExp(`^${key}=.*$`, 'm'), `${key}=${value}`))
+}
+
+export function writeConfig(dir, yaml) {
+  mkdirSync(path.join(dir, 'plugins/ReturnGate'), { recursive: true })
+  writeFileSync(path.join(dir, 'plugins/ReturnGate/config.yml'), yaml)
+}
+
+export class Server {
+  log = []
+  constructor(dir, version, port) { Object.assign(this, { dir, version, port }) }
+  async start() {
+    const from = this.log.length
+    this.proc = spawn(JAVA, ['-Xms1G', '-Xmx1536M', '-Dterminal.jline=false', '-Dterminal.ansi=false', '-jar', 'paper.jar', 'nogui'],
+      { cwd: this.dir, stdio: ['pipe', 'pipe', 'pipe'] })
+    this.exited = new Promise(r => this.proc.on('exit', r))
+    const proc = this.proc; process.on('exit', () => { if (proc.exitCode === null) proc.kill('SIGKILL') }) // never leave a server behind
+    const add = d => { for (const l of d.toString().split('\n')) if (l.trim()) this.log.push(l) }
+    this.proc.stdout.on('data', add)
+    this.proc.stderr.on('data', add)
+    await this.waitFor(/Done \(\d/, 300000, from)
+    // Keep the libraries Paper downloaded, so the next fresh folder of this version doesn't fetch them again.
+    const primed = path.join(BASE, `.primed-${this.version}`)
+    if (!existsSync(primed)) {
+      mkdirSync(primed)
+      for (const f of ['libraries', 'versions', 'cache']) if (existsSync(path.join(this.dir, f))) execSync(`cp -cR "${path.join(this.dir, f)}" "${path.join(primed, f)}"`)
+    }
+    for (const c of ['time set day', 'weather clear', 'gamerule advance_time false', 'gamerule doDaylightCycle false',
+      'gamerule spawn_mobs false', 'gamerule doMobSpawning false', 'gamerule advance_weather false', 'gamerule doWeatherCycle false',
+      'gamerule natural_health_regeneration false', 'gamerule naturalRegeneration false']) this.send(c)
+    await sleep(1500)
+    return this
+  }
+  async waitFor(re, ms = 15000, from = 0) {
+    const end = Date.now() + ms
+    while (Date.now() < end) {
+      const hit = this.log.slice(from).find(l => re.test(l))
+      if (hit) return hit
+      if (this.proc.exitCode !== null) throw new Error(`Server ${this.port} exited while waiting for ${re}`)
+      await sleep(100)
+    }
+    throw new Error('Timed out waiting for ' + re)
+  }
+  send(cmd) { this.proc.stdin.write(cmd + '\n') }
+  async ask(cmd, ms = 700) {
+    const from = this.log.length
+    this.send(cmd)
+    await sleep(ms)
+    return this.log.slice(from).map(l => l.replace(/^\[[\d:]+ \w+\]: /, ''))
+  }
+  errors() {
+    return this.log.filter(l => /(ERROR|SEVERE|Exception)/.test(l) && /ReturnGate|returngate/.test(l))
+  }
+  since(from) { return this.log.slice(from) }
+  async stop() {
+    if (this.proc.exitCode !== null) return
+    this.send('stop')
+    const done = await Promise.race([this.exited.then(() => true), sleep(90000).then(() => false)])
+    if (!done) { console.log('  server stuck on stop: killing it'); await this.kill9() }
+  }
+  kill9() { this.proc.kill('SIGKILL'); return this.exited }
+}
+
+/**
+ * A bot that keeps chat, action bar and the commands it was sent, and records any transfer packet
+ * instead of following it. transferred: connect the way a client does after a transfer (handshake intent 3).
+ *
+ * physics: false stops the bot sending movement packets of its own. On Paper 26.3 behind ViaVersion 5.12.2,
+ * a 1.21.11 or 26.1 bot is kicked for "Invalid move player packet" after its second movement packet, and
+ * a single one is accepted but never applied. So on 26.3 the bots stand still.
+ */
+export async function bot(username, { port, transferred = false, physics = true } = {}) {
+  const b = mineflayer.createBot({ host: '127.0.0.1', port, username, version: '1.21.11', auth: 'offline', viewDistance: 'tiny', physicsEnabled: physics })
+  b.physicsOn = physics
+  // Raw packet writer for the tests' own movement packets.
+  b.send = b._client.write.bind(b._client)
+  if (!physics) { // mineflayer still answers each teleport with a position packet: drop it, the teleport confirm is enough
+    b._client.write = (name, data) => (/^(position|position_look|look|flying)$/.test(name) ? undefined : b.send(name, data))
+  }
+  if (transferred) {
+    const write = b._client.write.bind(b._client)
+    b._client.write = (name, data) => write(name, name === 'set_protocol' ? { ...data, nextState: 3 } : data)
+  }
+  b.chat_log = []
+  b.bar_log = []
+  b.transfers = []
+  b.commands = new Set()
+  b.on('messagestr', (m, position) => (position === 'game_info' ? b.bar_log : b.chat_log).push(m))
+  b.on('actionBar', m => b.bar_log.push(m.toString()))
+  // Raw packets too, in case mineflayer doesn't turn them into events: the text is somewhere in the JSON.
+  b._client.on('action_bar', d => b.bar_log.push(JSON.stringify(d)))
+  b._client.on('system_chat', d => { if (d.isActionBar) b.bar_log.push(JSON.stringify(d)) })
+  b._client.on('transfer', d => b.transfers.push(d))
+  b._client.on('declare_commands', p => {
+    const root = p.nodes[p.rootIndex]
+    b.commands = new Set(root.children.map(i => p.nodes[i]?.extraNodeData?.name).filter(Boolean))
+  })
+  b.ended = new Promise(r => b.once('end', r))
+  b.on('error', e => console.log(`  [${username}] error: ${e.message}`))
+  b.on('kicked', r => { b.kick = typeof r === 'string' ? r : JSON.stringify(r) })
+  await new Promise((resolve, reject) => {
+    b.once('spawn', resolve)
+    b.once('end', () => reject(new Error(username + ' disconnected before spawning')))
+    setTimeout(() => reject(new Error(username + ' spawn timeout')), 60000)
+  })
+  await settle(b)
+  return b
+}
+
+/** Waits until the bot stands on the ground and has stopped moving. */
+export async function settle(b, ms = 8000) {
+  if (!b.physicsOn) return sleep(500)
+  const end = Date.now() + ms
+  let last = b.entity.position.clone()
+  await sleep(500)
+  while (Date.now() < end) {
+    const p = b.entity.position
+    if (b.entity.onGround && p.distanceTo(last) < 0.001) return
+    last = p.clone()
+    await sleep(250)
+  }
+}
+
+export const said = (b, re) => b.chat_log.some(m => re.test(m))
+export const saidCount = (b, re) => b.chat_log.filter(m => re.test(m)).length
+
+export const results = []
+export function check(name, ok, detail = '') {
+  results.push({ name, ok, detail })
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`)
+  return ok
+}
+export function summary() {
+  const failed = results.filter(r => !r.ok)
+  console.log(`\n${results.length - failed.length}/${results.length} passed`)
+  for (const f of failed) console.log('  FAILED: ' + f.name + (f.detail ? ' (' + f.detail + ')' : ''))
+  if (failed.length) process.exitCode = 1
+  return failed.length === 0
+}

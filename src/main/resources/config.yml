@@ -1,0 +1,39 @@
+# ReturnGate: one command that sends a player to another server after a countdown.
+# Changes take effect after a restart.
+
+destination:
+  # Shown to players, in MiniMessage. Used wherever a message says <destination>.
+  name: "<green>the other server</green>"
+  # The address the player's game connects to. Leave host empty and the command refuses to run.
+  host: ""
+  port: 25565
+  # The address this server pings to check that the destination is up. Leave empty to ping host and port.
+  # Set it when this server reaches the destination by a different address than players do.
+  check-host: ""
+  check-port: 0
+  # How long to wait for the ping, in milliseconds.
+  check-timeout-ms: 3000
+
+command:
+  # The command players type, without the slash, and any other names for it.
+  name: returngate
+  aliases: []
+
+# Seconds to stand still before the transfer.
+countdown-seconds: 5
+
+# MiniMessage. <destination> is the name above and <seconds> the seconds left. Leave a message empty to send nothing.
+messages:
+  starting: "<gray>Returning to <destination><gray> in <seconds> seconds. Stand still.</gray>"
+  countdown: "<gray>Returning to <destination><gray> in <white><seconds></white>…</gray>"
+  checking: "<gray>Checking <destination><gray>…</gray>"
+  sending: "<gray>Sending you to <destination><gray>.</gray>"
+  already-counting: "<gray>You're already on your way. Stand still.</gray>"
+  cancelled-moved: "<red>Return cancelled: you moved.</red>"
+  cancelled-damaged: "<red>Return cancelled: you took damage.</red>"
+  cancelled-effect: "<red>Return cancelled: you were hit with a harmful effect.</red>"
+  cancelled-teleported: "<red>Return cancelled: you were teleported.</red>"
+  cancelled-shutdown: "<red>Return cancelled: this server is restarting.</red>"
+  offline: "<red><destination><red> isn't reachable right now. You're staying here.</red>"
+  not-set-up: "<red>The return command isn't set up yet.</red>"
+  players-only: "Only players can use this."

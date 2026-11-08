@@ -1,0 +1,10 @@
+name: ReturnGate
+version: '${version}'
+main: com.extantape.returngate.ReturnGatePlugin
+api-version: '26.1'
+description: One command that sends a player to another server after a countdown that movement or damage cancels.
+website: https://github.com/ExtantApe/ReturnGate
+permissions:
+  returngate.use:
+    description: Use the return command.
+    default: op
