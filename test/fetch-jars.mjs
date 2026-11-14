@@ -8,7 +8,7 @@ import path from 'node:path'
 const dir = process.argv[2]
 if (!dir) throw new Error('Usage: node test/fetch-jars.mjs <folder>')
 mkdirSync(dir, { recursive: true })
-const headers = { 'User-Agent': 'ReturnGate-tests (github.com/ExtantApe/ReturnGate)' }
+const headers = { 'User-Agent': 'Wayport-tests (github.com/ExtantApe/Wayport)' }
 const json = async url => { const r = await fetch(url, { headers }); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json() }
 
 async function save(url, name, algo, expected) {

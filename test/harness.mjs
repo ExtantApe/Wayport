@@ -11,18 +11,18 @@ export const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 const ROOT = new URL('../', import.meta.url).pathname
 const LIBS = path.join(ROOT, 'build/libs/')
-const built = existsSync(LIBS) ? readdirSync(LIBS).filter(f => /^ReturnGate-.*\.jar$/.test(f)) : []
-if (built.length !== 1) throw new Error(`Run ./gradlew clean build first: expected one ReturnGate jar in build/libs, found ${built.length}`)
+const built = existsSync(LIBS) ? readdirSync(LIBS).filter(f => /^Wayport-.*\.jar$/.test(f)) : []
+if (built.length !== 1) throw new Error(`Run ./gradlew clean build first: expected one Wayport jar in build/libs, found ${built.length}`)
 export const JAR = path.join(LIBS, built[0])
 
 // test/fetch-jars.mjs puts paper-26.2.jar, paper-26.3.jar, ViaVersion.jar and ViaBackwards.jar here.
-export const JARS = process.env.RETURNGATE_TEST_JARS
-if (!JARS || !existsSync(path.join(JARS, 'paper-26.3.jar'))) throw new Error('Set RETURNGATE_TEST_JARS to the folder test/fetch-jars.mjs filled')
+export const JARS = process.env.WAYPORT_TEST_JARS
+if (!JARS || !existsSync(path.join(JARS, 'paper-26.3.jar'))) throw new Error('Set WAYPORT_TEST_JARS to the folder test/fetch-jars.mjs filled')
 // Starting a server means accepting Mojang's EULA. That's the owner's call, so it has to be said out loud.
-if (process.env.RETURNGATE_TEST_EULA !== 'accept') throw new Error('Set RETURNGATE_TEST_EULA=accept to accept the Minecraft EULA for these throwaway test servers')
-export const JAVA = process.env.RETURNGATE_TEST_JAVA ?? 'java'
+if (process.env.WAYPORT_TEST_EULA !== 'accept') throw new Error('Set WAYPORT_TEST_EULA=accept to accept the Minecraft EULA for these throwaway test servers')
+export const JAVA = process.env.WAYPORT_TEST_JAVA ?? 'java'
 
-export const BASE = process.env.RETURNGATE_TEST_DIR ?? mkdtempSync(path.join(os.tmpdir(), 'returngate-test-'))
+export const BASE = process.env.WAYPORT_TEST_DIR ?? mkdtempSync(path.join(os.tmpdir(), 'wayport-test-'))
 mkdirSync(BASE, { recursive: true })
 
 /** A fresh server folder: flat world, 127.0.0.1 only, offline mode, with ViaVersion and ViaBackwards. */
@@ -50,8 +50,8 @@ export function setProperty(dir, key, value) {
 }
 
 export function writeConfig(dir, yaml) {
-  mkdirSync(path.join(dir, 'plugins/ReturnGate'), { recursive: true })
-  writeFileSync(path.join(dir, 'plugins/ReturnGate/config.yml'), yaml)
+  mkdirSync(path.join(dir, 'plugins/Wayport'), { recursive: true })
+  writeFileSync(path.join(dir, 'plugins/Wayport/config.yml'), yaml)
 }
 
 export class Server {
@@ -97,7 +97,7 @@ export class Server {
     return this.log.slice(from).map(l => l.replace(/^\[[\d:]+ \w+\]: /, ''))
   }
   errors() {
-    return this.log.filter(l => /(ERROR|SEVERE|Exception)/.test(l) && /ReturnGate|returngate/.test(l))
+    return this.log.filter(l => /(ERROR|SEVERE|Exception)/.test(l) && /Wayport|wayport/.test(l))
   }
   since(from) { return this.log.slice(from) }
   async stop() {

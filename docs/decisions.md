@@ -23,3 +23,7 @@ The owner's decisions about ReturnGate, with the date each was made. Server name
 - **Done well, not just done:** what players see and hear should be clear and helpful. That led to the sound cues, cancel messages that say how to try again, and ops being told exactly what's wrong when it isn't set up.
 - **One test server at a time:** the test suite runs on one server by default, with a fake status responder for the destination. The two-server mode stays available for proving a transfer between versions.
 - **Kids come first:** the permission defaults to ops only, so nobody can leave a server with it until a group is given `returngate.use` on purpose.
+
+## 2026-11-14
+
+- **Name (2026-11-14, owner, D194):** renamed Wayport. It will become a single walk-through gate to another server, with no command, on BlueMap and under HouseRules, in a later release. The owner asked that no old names be kept.

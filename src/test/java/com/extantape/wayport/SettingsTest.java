@@ -1,4 +1,4 @@
-package com.extantape.returngate;
+package com.extantape.wayport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -33,7 +33,7 @@ class SettingsTest {
     void theShippedConfigIsNotSetUpUntilAHostIsGiven() {
         Settings s = Settings.from(defaults());
         assertNotNull(s.problem());
-        assertEquals("returngate", s.commandName());
+        assertEquals("wayport", s.commandName());
         assertEquals(List.of(), s.aliases());
         assertEquals(5, s.countdownSeconds());
     }

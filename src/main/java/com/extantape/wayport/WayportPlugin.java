@@ -1,4 +1,4 @@
-package com.extantape.returngate;
+package com.extantape.wayport;
 
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -6,8 +6,8 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
-public final class ReturnGatePlugin extends JavaPlugin {
-    static final String PERMISSION = "returngate.use";
+public final class WayportPlugin extends JavaPlugin {
+    static final String PERMISSION = "wayport.use";
 
     private Gate gate;
 

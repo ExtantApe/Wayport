@@ -1,4 +1,4 @@
-package com.extantape.returngate;
+package com.extantape.wayport;
 
 import java.util.List;
 import java.util.Map;
@@ -24,9 +24,9 @@ record Settings(
         int port = config.getInt("destination.port", 25565);
         String checkHost = config.getString("destination.check-host", "").trim();
         int checkPort = config.getInt("destination.check-port", 0);
-        String name = config.getString("command.name", "returngate").trim().toLowerCase(java.util.Locale.ROOT);
+        String name = config.getString("command.name", "wayport").trim().toLowerCase(java.util.Locale.ROOT);
         if (name.startsWith("/")) name = name.substring(1);
-        if (name.isEmpty()) name = "returngate";
+        if (name.isEmpty()) name = "wayport";
         List<String> aliases = config.getStringList("command.aliases").stream()
                 .map(a -> a.trim().toLowerCase(java.util.Locale.ROOT))
                 .map(a -> a.startsWith("/") ? a.substring(1) : a)
