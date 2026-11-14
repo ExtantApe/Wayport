@@ -1,1 +1,1 @@
-{ "name": "returngate-tests", "private": true, "type": "module", "dependencies": { "mineflayer": "^4.39.0" } }
+{ "name": "wayport-tests", "private": true, "type": "module", "dependencies": { "mineflayer": "^4.39.0" } }

@@ -1,10 +1,10 @@
-name: ReturnGate
+name: Wayport
 version: '${version}'
-main: com.extantape.returngate.ReturnGatePlugin
+main: com.extantape.wayport.WayportPlugin
 api-version: '26.1'
 description: One command that sends a player to another server after a countdown that movement or damage cancels.
-website: https://github.com/ExtantApe/ReturnGate
+website: https://github.com/ExtantApe/Wayport
 permissions:
-  returngate.use:
+  wayport.use:
     description: Use the return command.
     default: op

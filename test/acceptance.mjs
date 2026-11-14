@@ -1,24 +1,24 @@
-// Acceptance tests for ReturnGate, with bots on one throwaway Paper 26.3 server on 127.0.0.1:25617.
-// RETURNGATE_SOURCE=26.2 or 26.1.2 runs it on that version instead.
+// Acceptance tests for Wayport, with bots on one throwaway Paper 26.3 server on 127.0.0.1:25617.
+// WAYPORT_SOURCE=26.2 or 26.1.2 runs it on that version instead.
 //
-// One server: ReturnGate sends players back to the same server, and a fake status responder on
+// One server: Wayport sends players back to the same server, and a fake status responder on
 // 127.0.0.1:25628 stands in for the destination's server list ping, so it can be made to look up or down.
-// RETURNGATE_TWO_SERVERS=1 runs a real destination as well, on 127.0.0.1:25618: 26.2, or 26.3 when
-// ReturnGate runs on an older version. That proves a transfer between versions, but runs two servers at once.
+// WAYPORT_TWO_SERVERS=1 runs a real destination as well, on 127.0.0.1:25618: 26.2, or 26.3 when
+// Wayport runs on an older version. That proves a transfer between versions, but runs two servers at once.
 //
 // Servers run ViaVersion and ViaBackwards. Bots speak 1.21.11 and reach the servers through Via.
 // A bot can't follow a transfer by itself, so it records the transfer packet and reconnects the way a
 // client does after one (handshake intent 3).
 //
-// RETURNGATE_TEST_JARS=<folder> RETURNGATE_TEST_EULA=accept RETURNGATE_TEST_JAVA=<java 25> node test/acceptance.mjs
+// WAYPORT_TEST_JARS=<folder> WAYPORT_TEST_EULA=accept WAYPORT_TEST_JAVA=<java 25> node test/acceptance.mjs
 import { JAR, freshServer, writeConfig, setProperty, Server, FakeStatus, bot, settle, sleep, said, saidCount, check, summary, BASE } from './harness.mjs'
 import path from 'node:path'
 
 const SRC_PORT = 25617, DEST_PORT = 25618, FAKE_PORT = 25628
-const TWO = process.env.RETURNGATE_TWO_SERVERS === '1'
+const TWO = process.env.WAYPORT_TWO_SERVERS === '1'
 const TRANSFER_PORT = TWO ? DEST_PORT : SRC_PORT
-const SRC_V = process.env.RETURNGATE_SOURCE ?? '26.3', DEST_V = SRC_V === '26.3' ? '26.2' : '26.3'
-if (!['26.1.2', '26.2', '26.3'].includes(SRC_V)) throw new Error('RETURNGATE_SOURCE must be 26.1.2, 26.2 or 26.3')
+const SRC_V = process.env.WAYPORT_SOURCE ?? '26.3', DEST_V = SRC_V === '26.3' ? '26.2' : '26.3'
+if (!['26.1.2', '26.2', '26.3'].includes(SRC_V)) throw new Error('WAYPORT_SOURCE must be 26.1.2, 26.2 or 26.3')
 // See bot() in harness.mjs. On 26.3, behind ViaVersion 5.12.2, a 1.21.11 bot's movement packets are
 // accepted but never applied, so there the bots stand still and movement comes from a piston instead.
 const physicsOn = port => (port === SRC_PORT ? SRC_V : DEST_V) !== '26.3'
@@ -30,7 +30,7 @@ const pistonPush = b => {
   src.send(`setblock ${p.x - 2} ${p.y} ${p.z} minecraft:redstone_block`)
 }
 const NAME = '<green>Test Destination</green>'
-const config = ({ host = '127.0.0.1', port = TRANSFER_PORT, name = 'returngate', aliases = [] } = {}) => `
+const config = ({ host = '127.0.0.1', port = TRANSFER_PORT, name = 'wayport', aliases = [] } = {}) => `
 destination:
   name: "${NAME}"
   host: "${host}"
@@ -47,7 +47,7 @@ const transferredTo = (b, port) => b.transfers.length === 1 && b.transfers[0].ho
 const T = { countdown: 5000, check: 3000 }
 const AFTER = T.countdown + T.check + 1500 // long enough for any countdown started now to have finished
 
-console.log(`Test servers in ${BASE}: ReturnGate on ${SRC_V}, destination ${TWO ? DEST_V : 'the same server, with a fake status check'}, bot physics ${PHYS ? 'on' : 'off'}`)
+console.log(`Test servers in ${BASE}: Wayport on ${SRC_V}, destination ${TWO ? DEST_V : 'the same server, with a fake status check'}, bot physics ${PHYS ? 'on' : 'off'}`)
 let x = 0 // each bot gets its own spot, far enough from the others that nobody pushes anybody
 async function player(name, { op = true, port = SRC_PORT, server = src } = {}) {
   const b = await bot(name, { port, physics: physicsOn(port) })
@@ -59,7 +59,7 @@ async function player(name, { op = true, port = SRC_PORT, server = src } = {}) {
   b.chat_log.length = 0
   return b
 }
-async function start(b, cmd = '/returngate') {
+async function start(b, cmd = '/wayport') {
   b.chat(cmd)
   const end = Date.now() + 3000
   while (Date.now() < end && !said(b, STARTED)) await sleep(50)
@@ -72,7 +72,7 @@ async function waitFor(fn, ms) {
 }
 const blockPos = b => b.entity.position.floored()
 
-// --- Baseline: the commands an op sees with no ReturnGate installed --------------------------------
+// --- Baseline: the commands an op sees with no Wayport installed --------------------------------
 const srcDir = freshServer('source', { version: SRC_V, port: SRC_PORT })
 const destDir = TWO ? freshServer('destination', { version: DEST_V, port: DEST_PORT }) : null
 const startDest = () => (TWO ? new Server(destDir, DEST_V, DEST_PORT) : new FakeStatus(FAKE_PORT)).start()
@@ -83,25 +83,25 @@ const baseline = new Set(probe.commands)
 probe.quit(); await sleep(500)
 await src.stop()
 
-// --- With ReturnGate ------------------------------------------------------------------------------
+// --- With Wayport ------------------------------------------------------------------------------
 writeConfig(srcDir, config())
 const { copyFileSync } = await import('node:fs')
-copyFileSync(JAR, path.join(srcDir, 'plugins/ReturnGate.jar'))
+copyFileSync(JAR, path.join(srcDir, 'plugins/Wayport.jar'))
 src = await new Server(srcDir, SRC_V, SRC_PORT).start()
 let dest = await startDest()
-check('ReturnGate loads on Paper ' + SRC_V, src.log.some(l => new RegExp(`\\[ReturnGate\\] Command /returngate sends players to 127\\.0\\.0\\.1:${TRANSFER_PORT}`).test(l)))
+check('Wayport loads on Paper ' + SRC_V, src.log.some(l => new RegExp(`\\[Wayport\\] Command /wayport sends players to 127\\.0\\.0\\.1:${TRANSFER_PORT}`).test(l)))
 
 probe = await player('probe')
 await sleep(1000)
 const added = [...probe.commands].filter(c => !baseline.has(c)).sort()
-check('adds only its one command (and its namespaced form)', JSON.stringify(added) === JSON.stringify(['returngate', 'returngate:returngate']), added.join(', '))
+check('adds only its one command (and its namespaced form)', JSON.stringify(added) === JSON.stringify(['wayport', 'wayport:wayport']), added.join(', '))
 probe.quit()
 
 // Permission
 {
   const b = await player('noperm', { op: false })
-  check('a player without returngate.use doesn\'t see the command', !b.commands.has('returngate'))
-  b.chat('/returngate')
+  check('a player without wayport.use doesn\'t see the command', !b.commands.has('wayport'))
+  b.chat('/wayport')
   await sleep(AFTER)
   check('a player without the permission is refused', !said(b, STARTED) && b.transfers.length === 0, b.chat_log.join(' | '))
   b.quit()
@@ -135,7 +135,7 @@ probe.quit()
   if (PHYS) { b.setControlState('forward', true); await sleep(600); b.setControlState('forward', false) } else pistonPush(b)
   await sleep(AFTER)
   check(PHYS ? 'walking cancels it' : 'being moved a block by a piston cancels it', said(b, /cancelled: you moved/) && b.transfers.length === 0, b.chat_log.join(' | '))
-  check('the cancel message says how to try again, with the configured command', said(b, /Stand still and run \/returngate again/))
+  check('the cancel message says how to try again, with the configured command', said(b, /Stand still and run \/wayport again/))
   b.quit()
 }
 if (PHYS) {
@@ -151,7 +151,7 @@ if (PHYS) {
 // Repeating the command
 {
   const b = await player('repeater')
-  b.chat('/returngate'); await sleep(300); b.chat('/returngate'); await sleep(1500); b.chat('/returngate')
+  b.chat('/wayport'); await sleep(300); b.chat('/wayport'); await sleep(1500); b.chat('/wayport')
   await sleep(AFTER)
   check('running it again gives one countdown and one transfer',
     saidCount(b, STARTED) === 1 && saidCount(b, /already on your way/) === 2 && b.transfers.length === 1, `${saidCount(b, STARTED)} started, ${b.transfers.length} transfers`)
@@ -244,7 +244,7 @@ async function damageCase(name, label, act, re = /cancelled: you took damage/) {
 
 // Console
 {
-  const out = await src.ask('returngate')
+  const out = await src.ask('wayport')
   check('the console is told it\'s for players only', out.some(l => /Only players can use this/.test(l)), out.join(' | '))
 }
 
@@ -305,10 +305,10 @@ await restartSource(config({ host: 'no-such-host.invalid' }))
 }
 await restartSource(config({ host: '' }))
 {
-  check('an empty host is logged at startup', src.log.some(l => /\[ReturnGate\] Not set up: destination.host is empty/.test(l)))
+  check('an empty host is logged at startup', src.log.some(l => /\[Wayport\] Not set up: destination.host is empty/.test(l)))
   const b = await player('unset')
-  b.chat('/returngate'); await sleep(2000)
-  check('an empty host: an op is told exactly what to fix', said(b, /ReturnGate isn't set up: destination\.host is empty\. Fix plugins\/ReturnGate\/config\.yml/) && !said(b, STARTED), b.chat_log.join(' | '))
+  b.chat('/wayport'); await sleep(2000)
+  check('an empty host: an op is told exactly what to fix', said(b, /Wayport isn't set up: destination\.host is empty\. Fix plugins\/Wayport\/config\.yml/) && !said(b, STARTED), b.chat_log.join(' | '))
   b.quit()
 }
 
@@ -318,7 +318,7 @@ await restartSource(config({ name: 'hop', aliases: ['hopback'] }))
   const b = await player('renamed')
   await sleep(1000)
   const added = [...b.commands].filter(c => !baseline.has(c)).sort()
-  check('the command name and aliases come from config', JSON.stringify(added) === JSON.stringify(['hop', 'hopback', 'returngate:hop', 'returngate:hopback']), added.join(', '))
+  check('the command name and aliases come from config', JSON.stringify(added) === JSON.stringify(['hop', 'hopback', 'wayport:hop', 'wayport:hopback']), added.join(', '))
   const ok = await start(b, '/hopback')
   await waitFor(() => b.transfers.length > 0, AFTER)
   check('an alias works', ok && transferredTo(b, TRANSFER_PORT))
@@ -336,7 +336,7 @@ await restartSource(config())
   if (reloaded) {
     check('a plugin reload during a countdown cancels it and says so', said(b, /cancelled: this server is restarting/) && b.transfers.length === 0, b.chat_log.join(' | '))
     // ViaVersion warns it doesn't survive a reload, and on 26.2 it drops connections made before one,
-    // so check what's left of ReturnGate with a fresh connection.
+    // so check what's left of Wayport with a fresh connection.
     b.quit(); await sleep(1000)
     const again = await bot('reloader', { port: SRC_PORT, physics: PHYS })
     check('after the reload a new countdown starts', await start(again), again.chat_log.join(' | '))
@@ -371,7 +371,7 @@ await restartSource(config())
   back.quit()
 }
 
-// Control: a destination with accepts-transfers=false refuses. ReturnGate can't see that setting.
+// Control: a destination with accepts-transfers=false refuses. Wayport can't see that setting.
 if (TWO) {
   await dest.stop()
   setProperty(destDir, 'accepts-transfers', 'false')
@@ -382,7 +382,7 @@ if (TWO) {
 }
 
 const errs = [...src.errors(), ...dest.errors()]
-check('no ReturnGate errors in either log', errs.length === 0, errs.slice(0, 3).join(' | '))
+check('no Wayport errors in either log', errs.length === 0, errs.slice(0, 3).join(' | '))
 await src.stop(); await dest.stop()
 summary()
 process.exit()

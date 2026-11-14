@@ -1,1 +1,1 @@
-rootProject.name = "ReturnGate"
+rootProject.name = "Wayport"
