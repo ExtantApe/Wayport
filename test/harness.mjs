@@ -25,6 +25,19 @@ export const JAVA = process.env.WAYPORT_TEST_JAVA ?? 'java'
 export const BASE = process.env.WAYPORT_TEST_DIR ?? mkdtempSync(path.join(os.tmpdir(), 'wayport-test-'))
 mkdirSync(BASE, { recursive: true })
 
+// Cleanup (D226): when the run ends, pass, fail or interrupted, every server it started is killed and the temp folder
+// it made is removed. A folder named in WAYPORT_TEST_DIR is the caller's, kept so its primed libraries can be reused.
+const madeBase = !process.env.WAYPORT_TEST_DIR
+const started = []
+process.on('exit', () => {
+  for (const p of started) if (p.exitCode === null) p.kill('SIGKILL') // never leave a server behind
+  if (madeBase) rmSync(BASE, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
+  if (madeBase && existsSync(BASE)) console.log('LEFTOVER ' + BASE)
+})
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(130))
+process.on('uncaughtException', e => { console.error(e); process.exit(1) })
+process.on('unhandledRejection', e => { console.error(e); process.exit(1) })
+
 /** A fresh server folder: flat world, 127.0.0.1 only, offline mode, with ViaVersion and ViaBackwards. */
 export function freshServer(name, { version, port, transfers = true, plugins = [] }) {
   const dir = path.join(BASE, name)
@@ -62,7 +75,7 @@ export class Server {
     this.proc = spawn(JAVA, ['-Xms1G', '-Xmx1536M', '-Dterminal.jline=false', '-Dterminal.ansi=false', '-jar', 'paper.jar', 'nogui'],
       { cwd: this.dir, stdio: ['pipe', 'pipe', 'pipe'] })
     this.exited = new Promise(r => this.proc.on('exit', r))
-    const proc = this.proc; process.on('exit', () => { if (proc.exitCode === null) proc.kill('SIGKILL') }) // never leave a server behind
+    started.push(this.proc)
     const add = d => { for (const l of d.toString().split('\n')) if (l.trim()) this.log.push(l) }
     this.proc.stdout.on('data', add)
     this.proc.stderr.on('data', add)
