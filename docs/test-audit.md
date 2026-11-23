@@ -16,6 +16,6 @@
 - Gaps added:
   - D226 cleanup: the harness killed its servers on a normal exit but left its temp folder (servers, primed libraries) behind, and an interrupted run (Ctrl-C, kill) skipped the cleanup. It now kills every server it started and removes the temp folder it made on any exit, including SIGINT, SIGTERM, SIGHUP and uncaught errors, and prints LEFTOVER if the folder is still there. A folder named in `WAYPORT_TEST_DIR` is the caller's and is kept. Checked offline 2026-11-22 by importing the harness and exiting normally and by SIGTERM: the folder was removed both times. No Minecraft server was started.
 - Gaps skipped (and why):
-  - The bot suite hasn't run since the 0.3.0 rename, and couldn't tonight (no throwaway servers on 2026-11-22). It's on the lead's list as a rerun, which also proves the new cleanup end to end.
+  - Rerun 2026-11-23 on Paper 26.3 after the owner's go: 42 of 42, and the run left no folder or server behind (K701).
   - Geyser and Bedrock, and a real client transfer: listed under Known limits; batched with the other real-client checks.
   - Paper's own command registration and MiniMessage parsing: framework internals.
