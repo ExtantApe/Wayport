@@ -2,7 +2,7 @@
 
 A Paper plugin with one command that sends a player to another server after a 5-second countdown. Moving or taking damage cancels it, so it can't be used to get out of a fight.
 
-**Status:** pre-release. It has passed a bot test suite on throwaway Paper 26.1.2, 26.2 and 26.3 servers, each tried as the sending server. The 0.3.0 rename changed only names: the unit tests pass, and the bot suite was not rerun under the new name. No real game client has been transferred with it yet. See [Testing](#testing).
+**Status:** pre-release. It has passed a bot test suite on throwaway Paper 26.1.2, 26.2 and 26.3 servers, each tried as the sending server. The 0.3.0 rename changed only names, and the bot suite passed again under the new name on Paper 26.3 (42 of 42, 2026-11-23). No real game client has been transferred with it yet. See [Testing](#testing).
 
 - Requires Paper 26.1 or newer and Java 25. It's a Paper plugin (`paper-plugin.yml`), built against the 26.1 API with no NMS. It doesn't run on 1.21.x or Spigot. [docs/26x-audit.md](docs/26x-audit.md) says which newer Paper APIs it uses and why. The owner's decisions about it are in [docs/decisions.md](docs/decisions.md).
 - Uses the vanilla transfer packet. The destination server needs `accepts-transfers=true` in `server.properties`. The server running Wayport doesn't.
