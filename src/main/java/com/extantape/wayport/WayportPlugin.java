@@ -124,6 +124,15 @@ public final class WayportPlugin extends JavaPlugin {
                 for (PortalSpec p : portals.all()) say(player, settings, "portal-list-line", portalTags(p));
             }
         };
+        if (problem == null && settings.pass().configured()) {
+            Pass.Key key = gate.passKey();
+            if (key.usable()) {
+                getLogger().info("Players are sent with a pass for \"" + settings.pass().server() + "\".");
+            } else {
+                getLogger().severe("The destination needs a pass, but " + key.problem()
+                        + ". Nobody will be sent until the shared key file is fixed.");
+            }
+        }
         registerCommand(settings.commandName(), "Admin command for the portal to another server: place, remove, list, or go.", settings.aliases(), command);
         getLogger().info("Command /" + settings.commandName()
                 + (settings.aliases().isEmpty() ? "" : " (also /" + String.join(", /", settings.aliases()) + ")")

@@ -2,7 +2,7 @@
 
 A Paper plugin for server-to-server portals. Players walk into a portal, stand still for 5 seconds and are sent to another server, with no command to type. Moving or taking damage cancels it, so it can't be used to get out of a fight. Admins place and remove portals with `/wayport`.
 
-**Status:** pre-release. 0.4.0 adds the arrival pass and the walk-in portal (below). It passed 22 bot checks against the released Waystation 0.7.2 with its arrival guard on, with Wayport on Paper 26.1.2, 26.2 and 26.3 and the guarded server on 26.3. No real game client has used it, so a real client carrying the cookie across a transfer is unconfirmed.
+**Status:** pre-release. 0.4.0 adds the arrival pass and the walk-in portal (below). On Paper 26.1.2, 26.2 and 26.3 it passed the older bot suite (42 to 44 checks), 22 checks of the pass against the released Waystation 0.7.2 with its arrival guard on, and 33 checks of the portal. On 26.3 the bot is teleported into the portal because bots can't move there. No real game client has used it, so how the portal looks, and a real client carrying the pass cookie across a transfer, are unconfirmed.
 
 Earlier results: It has passed a bot test suite on throwaway Paper 26.1.2, 26.2 and 26.3 servers, each tried as the sending server. The 0.3.0 rename changed only names, and the bot suite passed again under the new name on Paper 26.3 (42 of 42, 2026-11-23). No real game client has been transferred with it yet. See [Testing](#testing).
 
