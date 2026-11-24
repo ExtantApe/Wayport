@@ -31,3 +31,4 @@ The owner's decisions about ReturnGate, with the date each was made. Server name
 ## 2026-11-24
 
 - **Arrival pass (owner, D283):** "Teach Wayport. The entire point of it is to have server to server portal connections that are on brand." Wayport writes the same signed transfer pass Waystation's fargate does, so a guarded server admits its players, and refuses to send anyone when a guarded destination's pass can't be made.
+- **Walk-in portal (owner, 2026-11-24):** "Yeah cause we don't want them to use commands in game whenever possible". Players reach the other server by walking into a portal and standing still. The command is for admins (`wayport.admin`). The portal is display entities and particles only: no block changes, nothing breakable, nothing flashing.

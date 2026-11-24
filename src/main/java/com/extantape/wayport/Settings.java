@@ -18,7 +18,9 @@ record Settings(
         int countdownSeconds,
         boolean sounds,
         Map<String, String> messages,
-        PassSettings pass) {
+        PassSettings pass,
+        int maxPortals,
+        boolean particles) {
 
     /** The optional destination.pass section. Absent means no pass is sent. */
     record PassSettings(boolean configured, String server, String keyFile, String badShape) {
@@ -59,7 +61,9 @@ record Settings(
                 Math.max(1, config.getInt("countdown-seconds", 5)),
                 config.getBoolean("sounds", true),
                 Map.copyOf(messages),
-                readPass(config));
+                readPass(config),
+                Math.max(1, Math.min(200, config.getInt("portals.max", 20))),
+                config.getBoolean("portals.particles", true));
     }
 
     private static PassSettings readPass(FileConfiguration config) {

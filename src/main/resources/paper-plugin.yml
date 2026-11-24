@@ -2,9 +2,12 @@ name: Wayport
 version: '${version}'
 main: com.extantape.wayport.WayportPlugin
 api-version: '26.1'
-description: One command that sends a player to another server after a countdown that movement or damage cancels.
+description: A walk-in portal that sends a player to another server after a short countdown that movement or damage cancels.
 website: https://github.com/ExtantApe/Wayport
 permissions:
   wayport.use:
-    description: Use the return command.
+    description: Use the portals. Players with it who stand still in a portal are sent to the other server.
+    default: op
+  wayport.admin:
+    description: Use the /wayport command to place, remove and list portals, or to start a countdown without one.
     default: op
