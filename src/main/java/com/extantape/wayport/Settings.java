@@ -17,7 +17,14 @@ record Settings(
         List<String> aliases,
         int countdownSeconds,
         boolean sounds,
-        Map<String, String> messages) {
+        Map<String, String> messages,
+        PassSettings pass) {
+
+    /** The optional destination.pass section. Absent means no pass is sent. */
+    record PassSettings(boolean configured, String server, String keyFile, String badShape) {
+        static final PassSettings NONE = new PassSettings(false, "", "", null);
+    }
+
 
     static Settings from(FileConfiguration config) {
         String host = config.getString("destination.host", "").trim();
@@ -51,7 +58,18 @@ record Settings(
                 aliases,
                 Math.max(1, config.getInt("countdown-seconds", 5)),
                 config.getBoolean("sounds", true),
-                Map.copyOf(messages));
+                Map.copyOf(messages),
+                readPass(config));
+    }
+
+    private static PassSettings readPass(FileConfiguration config) {
+        Object raw = config.get("destination.pass");
+        if (raw == null || Boolean.FALSE.equals(raw)) return PassSettings.NONE;
+        ConfigurationSection s = config.getConfigurationSection("destination.pass");
+        if (s == null) {
+            return new PassSettings(true, "", "", "destination.pass must hold server and key-file, not a single value");
+        }
+        return new PassSettings(true, s.getString("server", "").trim(), s.getString("key-file", "").trim(), null);
     }
 
     /** Null when the destination can be used, otherwise why not. */
@@ -59,6 +77,12 @@ record Settings(
         if (host.isEmpty()) return "destination.host is empty";
         if (port < 1 || port > 65535) return "destination.port " + port + " isn't a port";
         if (checkPort < 1 || checkPort > 65535) return "destination.check-port " + checkPort + " isn't a port";
+        if (pass.configured()) {
+            if (pass.badShape() != null) return pass.badShape();
+            if (pass.server().isEmpty()) return "destination.pass.server is empty: name this server as the arrival guard's name setting does";
+            if (pass.server().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 255) return "destination.pass.server is too long";
+            if (pass.keyFile().isEmpty()) return "destination.pass.key-file is empty: give the path to the shared key file";
+        }
         return null;
     }
 

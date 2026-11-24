@@ -19,7 +19,7 @@ public final class WayportPlugin extends JavaPlugin {
         if (problem != null) {
             getLogger().warning("Not set up: " + problem + ". The command will refuse to run until config.yml is fixed and the server restarts.");
         }
-        gate = new Gate(this, settings);
+        gate = new Gate(this, settings, getDataFolder().toPath().toAbsolutePath().getParent());
         getServer().getPluginManager().registerEvents(gate, this);
 
         BasicCommand command = new BasicCommand() {
@@ -37,6 +37,15 @@ public final class WayportPlugin extends JavaPlugin {
                 return PERMISSION;
             }
         };
+        if (problem == null && settings.pass().configured()) {
+            Pass.Key key = gate.passKey();
+            if (key.usable()) {
+                getLogger().info("Players are sent with a pass for \"" + settings.pass().server() + "\".");
+            } else {
+                getLogger().severe("The destination needs a pass, but " + key.problem()
+                        + ". Nobody will be sent until the shared key file is fixed.");
+            }
+        }
         registerCommand(settings.commandName(), "Return to another server after a short countdown.", settings.aliases(), command);
         getLogger().info("Command /" + settings.commandName()
                 + (settings.aliases().isEmpty() ? "" : " (also /" + String.join(", /", settings.aliases()) + ")")
