@@ -1,5 +1,14 @@
 # Test audit
 
+## 2026-11-24: arrival pass (0.4.0, D283)
+
+- Promises: with a `pass` section a guarded destination admits the player; a missing, short, open or unreadable key, or one lost mid-countdown, sends nobody and tells the player plainly; the key is never logged or printed; no `pass` section changes nothing.
+- Covered:
+  - Pass bytes: unit `PassTest` (fixed vector, layout parsed independently, nonce, key file checks), plus `scripts/verify-pass-against-waystation.sh`, which compiles Waystation's `TransferPass` and checks identical bytes and acceptance.
+  - Config shape: unit `SettingsTest` (no section, complete, missing server, missing key file, a bare value).
+  - Live: `test/pass.mjs` against Waystation 0.7.2: arrives with the pass; a reused pass, a different key, another server name and no pass section are each refused by B; missing, short and world-readable keys, and a key removed mid-countdown, each close the way with no transfer and a logged reason; a missing key at startup is logged and refuses; the key's bytes appear in neither log.
+- Gaps skipped: a real client carrying the cookie (batched with the other real-client checks); the key-rotation flow across a restart, which follows from reading the file each time.
+
 ## 2026-11-22: routine self-audit (due), offline only
 
 - Promises: one command, sends a player to the configured destination after a countdown; moving, damage, a harmful effect, a teleport, death or logging out cancels it; a destination that's down changes nothing; `wayport.use` defaults to ops only (kids first); an unset host is reported to ops and the console; command name and aliases from config; reloads and stops never leave a stuck countdown or a late transfer; clear messages and sounds.

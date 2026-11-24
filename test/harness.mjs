@@ -130,7 +130,7 @@ export class Server {
  * a 1.21.11 or 26.1 bot is kicked for "Invalid move player packet" after its second movement packet, and
  * a single one is accepted but never applied. So on 26.3 the bots stand still.
  */
-export async function bot(username, { port, transferred = false, physics = true } = {}) {
+export async function bot(username, { port, transferred = false, physics = true, cookies = null } = {}) {
   const b = mineflayer.createBot({ host: '127.0.0.1', port, username, version: '1.21.11', auth: 'offline', viewDistance: 'tiny', physicsEnabled: physics })
   b.physicsOn = physics
   // Raw packet writer for the tests' own movement packets.
@@ -142,6 +142,11 @@ export async function bot(username, { port, transferred = false, physics = true 
     const write = b._client.write.bind(b._client)
     b._client.write = (name, data) => write(name, name === 'set_protocol' ? { ...data, nextState: 3 } : data)
   }
+  // Cookies the way a client keeps them: the server stores one (store_cookie), and a later server may ask for it
+  // (cookie_request) after a transfer. Pass the earlier bot's b.cookies as `cookies` to carry them across.
+  b.cookies = cookies ?? new Map()
+  b._client.on('store_cookie', d => b.cookies.set(d.key, Buffer.from(d.value)))
+  b._client.on('cookie_request', d => b._client.write('cookie_response', { key: d.cookie, value: b.cookies.has(d.cookie) ? b.cookies.get(d.cookie) : undefined }))
   b.chat_log = []
   b.bar_log = []
   b.transfers = []

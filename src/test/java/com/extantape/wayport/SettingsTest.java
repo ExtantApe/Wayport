@@ -100,4 +100,35 @@ class SettingsTest {
                     default -> null;
                 });
     }
+
+    @Test
+    void noPassSectionMeansNoPass() throws Exception {
+        Settings s = Settings.from(withDefaults("destination: {host: 127.0.0.1, port: 25618}\n"));
+        assertFalse(s.pass().configured());
+        assertNull(s.problem());
+        assertFalse(Settings.from(defaults()).pass().configured());
+    }
+
+    @Test
+    void aPassSectionNeedsAServerAndAKeyFile() throws Exception {
+        Settings ok = Settings.from(withDefaults("""
+                destination:
+                  host: 127.0.0.1
+                  pass: {server: " arrival-test ", key-file: Waystation/transfer.key}
+                """));
+        assertTrue(ok.pass().configured());
+        assertEquals("arrival-test", ok.pass().server());
+        assertEquals("Waystation/transfer.key", ok.pass().keyFile());
+        assertNull(ok.problem());
+
+        assertNotNull(Settings.from(withDefaults("destination: {host: h, pass: {key-file: k}}")).problem());
+        assertNotNull(Settings.from(withDefaults("destination: {host: h, pass: {server: s}}")).problem());
+        assertNotNull(Settings.from(withDefaults("destination: {host: h, pass: true}")).problem());
+        assertNull(Settings.from(withDefaults("destination: {host: h, pass: false}")).problem());
+    }
+
+    @Test
+    void theClosedMessageIsInTheShippedConfig() {
+        assertFalse(Settings.from(defaults()).message("closed").isEmpty());
+    }
 }

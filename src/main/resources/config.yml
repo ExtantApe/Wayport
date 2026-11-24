@@ -13,6 +13,13 @@ destination:
   check-port: 0
   # How long to wait for the ping, in milliseconds.
   check-timeout-ms: 3000
+  # Optional. For a destination whose Waystation arrival guard is on: give each player a signed pass for it.
+  # server is the name set as arrival-guard.name on the destination. key-file is the key both servers share,
+  # at least 32 random bytes readable only by this server's user, as a path inside plugins/ or an absolute path.
+  # The key stays in that file and is never copied here. While the key is missing or unsafe nobody is sent.
+  # pass:
+  #   server: ""
+  #   key-file: "Waystation/transfer.key"
 
 command:
   # The command players type, without the slash, and any other names for it.
@@ -39,6 +46,7 @@ messages:
   cancelled-teleported: "<red>Return cancelled: you were teleported.</red> <gray>Stand still and run <white><command></white> again.</gray>"
   cancelled-shutdown: "<red>Return cancelled: this server is restarting.</red> <gray>Try again once it's back.</gray>"
   offline: "<red><destination><red> isn't reachable right now. You're staying here, and nothing has changed.</red> <gray>Try again in a minute.</gray>"
+  closed: "<red>The way to <destination><red> is closed right now.</red> <gray>You're staying here, and nothing has changed. Let a server admin know.</gray>"
   not-set-up: "<red>The return command isn't set up yet.</red> <gray>Let a server admin know.</gray>"
   not-set-up-admin: "<red>Wayport isn't set up: <problem>.</red> <gray>Fix plugins/Wayport/config.yml and restart the server.</gray>"
   players-only: "Only players can use this."

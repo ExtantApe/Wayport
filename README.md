@@ -2,7 +2,9 @@
 
 A Paper plugin with one command that sends a player to another server after a 5-second countdown. Moving or taking damage cancels it, so it can't be used to get out of a fight.
 
-**Status:** pre-release. It has passed a bot test suite on throwaway Paper 26.1.2, 26.2 and 26.3 servers, each tried as the sending server. The 0.3.0 rename changed only names, and the bot suite passed again under the new name on Paper 26.3 (42 of 42, 2026-11-23). No real game client has been transferred with it yet. See [Testing](#testing).
+**Status:** pre-release. 0.4.0 adds the arrival pass (below). It passed 22 bot checks against the released Waystation 0.7.2 with its arrival guard on, with Wayport on Paper 26.1.2, 26.2 and 26.3 and the guarded server on 26.3. No real game client has used it, so a real client carrying the cookie across a transfer is unconfirmed.
+
+Earlier results: It has passed a bot test suite on throwaway Paper 26.1.2, 26.2 and 26.3 servers, each tried as the sending server. The 0.3.0 rename changed only names, and the bot suite passed again under the new name on Paper 26.3 (42 of 42, 2026-11-23). No real game client has been transferred with it yet. See [Testing](#testing).
 
 - Requires Paper 26.1 or newer and Java 25. It's a Paper plugin (`paper-plugin.yml`), built against the 26.1 API with no NMS. It doesn't run on 1.21.x or Spigot. [docs/26x-audit.md](docs/26x-audit.md) says which newer Paper APIs it uses and why. The owner's decisions about it are in [docs/decisions.md](docs/decisions.md).
 - Uses the vanilla transfer packet. The destination server needs `accepts-transfers=true` in `server.properties`. The server running Wayport doesn't.
@@ -15,6 +17,23 @@ A Paper plugin with one command that sends a player to another server after a 5-
 3. At zero it checks the destination again. If it's up, a chime plays and the player is transferred. If not, they're told it isn't reachable, that nothing has changed, and to try again in a minute.
 
 That's all it does. There are no homes, teleports, items or admin commands, and nothing about the player changes unless the transfer happens. Running the command again during a countdown doesn't start a second one.
+
+## Carrying a pass to a guarded server
+
+A server running Waystation's arrival guard admits a transferred player only with a signed, unused pass in the transfer cookie `waystation:pass`. Give the destination a `pass` section and Wayport stores that pass on the player just before the transfer. Wayport doesn't depend on Waystation: it writes the same version 1 pass (HMAC-SHA256, valid for 60 seconds, a random nonce each time).
+
+```yaml
+destination:
+  host: "<destination host>"
+  port: 25565
+  pass:
+    server: "<the guard's arrival-guard.name on the destination>"
+    key-file: "Waystation/transfer.key"   # relative to plugins/, or an absolute path
+```
+
+- `key-file` points at the key both servers share: at least 32 random bytes, readable only by the server's user (`chmod 600`). Wayport reads it each time and never copies it into its config, logs or messages.
+- **Fail closed.** With a `pass` section, a key that is missing, shorter than 32 bytes, readable by others or unreadable closes the way. Wayport starts no countdown, tells the player "The way to ... is closed right now. You're staying here, and nothing has changed. Let a server admin know." and logs the reason for admins, without the key. If the key goes away during a countdown, nobody is sent. A `pass` section that is incomplete is a config problem like an empty host.
+- With no `pass` section nothing changes: no cookie is stored. A guarded destination will refuse those players.
 
 ## Install
 
@@ -33,6 +52,7 @@ Until `destination.host` is set, the command tells players it isn't set up. Ops 
 | `destination.host`, `port` | empty, `25565` | The address the player's game connects to. |
 | `destination.check-host`, `check-port` | empty, `0` | The address this server pings to see if the destination is up. Empty means the same as above. Set it if this server can't reach the destination by its public address. |
 | `destination.check-timeout-ms` | `3000` | How long the ping waits. |
+| `destination.pass.server`, `destination.pass.key-file` | none | Optional. See above. |
 | `command.name` | `wayport` | The command. |
 | `command.aliases` | none | Other names for it. |
 | `countdown-seconds` | `5` | How long to stand still. |
@@ -57,7 +77,9 @@ The namespaced form, `/wayport:<name>`, works too. That's Paper, not a second co
 
 ## Testing
 
-`./gradlew build` runs the unit tests: the status ping against fake servers, config parsing and the movement check.
+`./gradlew build` runs the unit tests: the status ping against fake servers, config parsing, the movement check, and the pass (a fixed test vector, the byte layout and the key file checks). `scripts/verify-pass-against-waystation.sh <TransferPass.java>` compiles Waystation's own `TransferPass` from a copy of its source and checks that it makes the same bytes as Wayport and accepts them.
+
+`test/pass.mjs` runs two throwaway servers (25740 and 25741): Wayport on one, the released Waystation with its arrival guard on the other, with a made-up key. It needs `WAYPORT_TEST_WAYSTATION_JAR`. A bot records the cookie Wayport stores and answers the guard's cookie request with it after the transfer.
 
 `test/acceptance.mjs` runs mineflayer bots against one throwaway Paper server on 127.0.0.1:25617, with ViaVersion and ViaBackwards 5.12.2: 26.3 by default, or `WAYPORT_SOURCE=26.2` or `26.1.2`. Wayport sends players back to that same server, and a small fake status responder stands in for the destination's server list ping, so the destination can be made to look up or down. `WAYPORT_TWO_SERVERS=1` also runs a real destination on 25618 (26.2, or 26.3 when Wayport runs on an older version), to prove a transfer between versions. That needs two servers at once. Starting a server means accepting the Minecraft EULA, so you have to say so:
 

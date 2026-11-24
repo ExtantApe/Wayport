@@ -27,3 +27,7 @@ The owner's decisions about ReturnGate, with the date each was made. Server name
 ## 2026-11-14
 
 - **Name (2026-11-14, owner, D194):** renamed Wayport. It will become a single walk-through gate to another server, with no command, on BlueMap and under HouseRules, in a later release. The owner asked that no old names be kept.
+
+## 2026-11-24
+
+- **Arrival pass (owner, D283):** "Teach Wayport. The entire point of it is to have server to server portal connections that are on brand." Wayport writes the same signed transfer pass Waystation's fargate does, so a guarded server admits its players, and refuses to send anyone when a guarded destination's pass can't be made.

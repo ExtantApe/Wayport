@@ -42,11 +42,15 @@ final class Gate implements Listener {
 
     private final JavaPlugin plugin;
     private final Settings settings;
+    private final java.nio.file.Path pluginsDir;
+    private long lastClosedLog;
+    private String lastClosedReason = "";
     private final Map<UUID, Countdown> active = new HashMap<>();
 
-    Gate(JavaPlugin plugin, Settings settings) {
+    Gate(JavaPlugin plugin, Settings settings, java.nio.file.Path pluginsDir) {
         this.plugin = plugin;
         this.settings = settings;
+        this.pluginsDir = pluginsDir;
     }
 
     private static final class Countdown {
@@ -73,6 +77,12 @@ final class Gate implements Listener {
         }
         if (active.containsKey(player.getUniqueId())) {
             send(player, "already-counting");
+            return;
+        }
+        // A destination that needs a pass is closed unless one can be made: say so before anyone stands waiting.
+        if (settings.pass().configured() && !passKey().usable()) {
+            refuseClosed(player.getName(), passKey());
+            send(player, "closed");
             return;
         }
         Countdown c = new Countdown(player.getUniqueId(), player.getLocation(), settings.countdownSeconds());
@@ -122,12 +132,38 @@ final class Gate implements Listener {
                 end(c, null);
                 return;
             }
+            if (settings.pass().configured()) {
+                // Read the key again now: it may have been removed or damaged during the countdown.
+                Pass.Key key = passKey();
+                if (!key.usable()) {
+                    refuseClosed(p.getName(), key);
+                    end(c, "closed");
+                    return;
+                }
+                p.storeCookie(new org.bukkit.NamespacedKey(Pass.COOKIE_NAMESPACE, Pass.COOKIE_NAME), Pass.make(key.bytes(), p.getUniqueId(), settings.pass().server(), System.currentTimeMillis()));
+            }
             stop(c);
             send(p, "sending");
             play(p, SENDING, 1.0f);
-            plugin.getLogger().info("Transferring " + p.getName() + " to " + settings.host() + ":" + settings.port());
+            plugin.getLogger().info("Transferring " + p.getName() + " to " + settings.host() + ":" + settings.port()
+                    + (settings.pass().configured() ? " with a pass for " + settings.pass().server() : ""));
             p.transfer(settings.host(), settings.port());
         });
+    }
+
+    /** The shared key file, read fresh each time so a replaced key takes effect without a restart. */
+    Pass.Key passKey() {
+        return Pass.readKey(pluginsDir.resolve(settings.pass().keyFile()));
+    }
+
+    /** Tells the admins why, at most once a minute for the same reason so a repeated command can't fill the log. Never includes the key. */
+    private void refuseClosed(String playerName, Pass.Key key) {
+        long now = System.currentTimeMillis();
+        if (key.problem().equals(lastClosedReason) && now - lastClosedLog < 60_000) return;
+        lastClosedLog = now;
+        lastClosedReason = key.problem();
+        plugin.getLogger().severe("Refused to send " + playerName + ": the destination needs a pass, but " + key.problem()
+                + ". Nobody is sent until the shared key file is fixed.");
     }
 
     static boolean moved(Location start, Location now) {
