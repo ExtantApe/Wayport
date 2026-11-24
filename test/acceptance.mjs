@@ -100,10 +100,10 @@ probe.quit()
 // Permission
 {
   const b = await player('noperm', { op: false })
-  check('a player without wayport.use doesn\'t see the command', !b.commands.has('wayport'))
+  check('a player without wayport.admin doesn\'t see the command', !b.commands.has('wayport'))
   b.chat('/wayport')
   await sleep(AFTER)
-  check('a player without the permission is refused', !said(b, STARTED) && b.transfers.length === 0, b.chat_log.join(' | '))
+  check('a player without wayport.admin is refused', !said(b, STARTED) && b.transfers.length === 0, b.chat_log.join(' | '))
   b.quit()
 }
 

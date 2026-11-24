@@ -60,6 +60,8 @@ final class Gate implements Listener {
         int ticks;
         int secondsLeft;
         boolean checking;
+        /** Started by standing in a portal, so it speaks of the portal and never of the command. */
+        boolean portal;
 
         Countdown(UUID player, Location start, int seconds) {
             this.player = player;
@@ -68,15 +70,20 @@ final class Gate implements Listener {
         }
     }
 
-    /** The command. */
+    /** The command, for admins. */
     void request(Player player) {
+        request(player, false);
+    }
+
+    /** A countdown for this player: from the command, or (portal) from standing still in a portal. */
+    void request(Player player, boolean portal) {
         if (settings.problem() != null) {
             // Ops get the reason, so they can fix it without reading the console.
             send(player, player.isOp() ? "not-set-up-admin" : "not-set-up");
             return;
         }
         if (active.containsKey(player.getUniqueId())) {
-            send(player, "already-counting");
+            if (!portal) send(player, "already-counting");
             return;
         }
         // A destination that needs a pass is closed unless one can be made: say so before anyone stands waiting.
@@ -86,9 +93,10 @@ final class Gate implements Listener {
             return;
         }
         Countdown c = new Countdown(player.getUniqueId(), player.getLocation(), settings.countdownSeconds());
+        c.portal = portal;
         active.put(c.player, c);
-        send(player, "starting");
-        actionBar(player, "countdown", c.secondsLeft);
+        send(player, "starting", portal);
+        actionBar(player, "countdown", c.secondsLeft, portal);
         play(player, TICK, 1.0f);
         c.task = Bukkit.getScheduler().runTaskTimer(plugin, () -> tick(c), 1L, 1L);
         // Check the destination now too, so a player isn't kept waiting for a server that's down.
@@ -115,7 +123,7 @@ final class Gate implements Listener {
         if (++c.ticks % 20 != 0) return;
         c.secondsLeft--;
         if (c.secondsLeft > 0) {
-            actionBar(player, "countdown", c.secondsLeft);
+            actionBar(player, "countdown", c.secondsLeft, c.portal);
             // The tick rises a little each second.
             play(player, TICK, 1.0f + 0.15f * (settings.countdownSeconds() - c.secondsLeft));
             return;
@@ -202,7 +210,7 @@ final class Gate implements Listener {
         if (player != null && player.isOnline()) {
             player.sendActionBar(Component.empty());
             if (messageKey != null) {
-                send(player, messageKey);
+                send(player, messageKey, c.portal);
                 play(player, CANCELLED, 1.0f);
             }
         }
@@ -258,6 +266,24 @@ final class Gate implements Listener {
 
     private void play(Player player, Sound sound, float pitch) {
         if (settings.sounds()) player.playSound(Sound.sound(sound).pitch(pitch).build(), Sound.Emitter.self());
+    }
+
+    /** A plain line to one player, used by portals. */
+    void tell(Player player, String key) {
+        send(player, key);
+    }
+
+    /** A portal's own wording for this key when there is one, otherwise the usual. */
+    private String keyFor(String key, boolean portal) {
+        return portal && !settings.message(key + "-portal").isEmpty() ? key + "-portal" : key;
+    }
+
+    private void send(Player player, String key, boolean portal) {
+        send(player, keyFor(key, portal));
+    }
+
+    private void actionBar(Player player, String key, int seconds, boolean portal) {
+        actionBar(player, keyFor(key, portal), seconds);
     }
 
     private void send(Player player, String key) {

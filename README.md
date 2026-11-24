@@ -1,8 +1,8 @@
 # Wayport
 
-A Paper plugin with one command that sends a player to another server after a 5-second countdown. Moving or taking damage cancels it, so it can't be used to get out of a fight.
+A Paper plugin for server-to-server portals. Players walk into a portal, stand still for 5 seconds and are sent to another server, with no command to type. Moving or taking damage cancels it, so it can't be used to get out of a fight. Admins place and remove portals with `/wayport`.
 
-**Status:** pre-release. 0.4.0 adds the arrival pass (below). It passed 22 bot checks against the released Waystation 0.7.2 with its arrival guard on, with Wayport on Paper 26.1.2, 26.2 and 26.3 and the guarded server on 26.3. No real game client has used it, so a real client carrying the cookie across a transfer is unconfirmed.
+**Status:** pre-release. 0.4.0 adds the arrival pass and the walk-in portal (below). On Paper 26.1.2, 26.2 and 26.3 it passed the older bot suite (42 to 44 checks), 22 checks of the pass against the released Waystation 0.7.2 with its arrival guard on, and 33 checks of the portal. On 26.3 the bot is teleported into the portal because bots can't move there. No real game client has used it, so how the portal looks, and a real client carrying the pass cookie across a transfer, are unconfirmed.
 
 Earlier results: It has passed a bot test suite on throwaway Paper 26.1.2, 26.2 and 26.3 servers, each tried as the sending server. The 0.3.0 rename changed only names, and the bot suite passed again under the new name on Paper 26.3 (42 of 42, 2026-11-23). No real game client has been transferred with it yet. See [Testing](#testing).
 
@@ -12,11 +12,21 @@ Earlier results: It has passed a bot test suite on throwaway Paper 26.1.2, 26.2 
 
 ## What it does
 
-1. A player runs the command. Wayport checks the destination is up and starts a 5-second countdown. The seconds show in the action bar, with a soft tick each second that rises in pitch, so it can be followed by ear too.
-2. The countdown cancels if the player moves more than 0.1 blocks, takes any damage, gets a harmful potion effect, is teleported, dies or logs out. Turning your head doesn't count. The player hears a low note and reads why it stopped and how to try again: "Return cancelled: you moved. Stand still and run /wayport again."
-3. At zero it checks the destination again. If it's up, a chime plays and the player is transferred. If not, they're told it isn't reachable, that nothing has changed, and to try again in a minute.
+1. An admin looks at the ground and runs `/wayport place`. A portal stands there, facing them. `/wayport remove` takes the nearest one away and `/wayport list` shows them all. Portals are saved in `plugins/Wayport/portals.yml` and are rebuilt when their chunk loads, so they survive restarts.
+2. A player walks into the portal. Walking through does nothing. They have to stop inside it. A line in chat says where it leads and that they should stand still to go.
+3. After about a third of a second of standing still, a 5-second countdown starts. The seconds show in the action bar, with a soft tick each second that rises in pitch, so it can be followed by ear too.
+4. The countdown cancels if the player moves more than 0.1 blocks, takes any damage, gets a harmful potion effect, is teleported, dies or logs out. The player hears a low note and reads why it stopped. A cancelled countdown doesn't restart while they stay inside: they step out and back in and stand still to try again.
+5. At zero Wayport checks the destination again. If it's up, a chime plays and the player is transferred. If not, they're told it isn't reachable, that nothing has changed, and to try again in a minute.
 
-That's all it does. There are no homes, teleports, items or admin commands, and nothing about the player changes unless the transfer happens. Running the command again during a countdown doesn't start a second one.
+Players without `wayport.use` can see the portal. If they step into it they get one plain line saying it isn't open to them yet, and nothing else happens.
+
+There are no homes, teleports, items or player commands, and nothing about the player changes unless the transfer happens. No message to a player names another player.
+
+## What a portal looks like
+
+A tall oval ring of dark purple crying obsidian beads, with a thinner ring of pale sea lantern beads just inside it. Both are display entities lit at full brightness, so the portal reads at night and in caves. A slow drift of particles moves inward from the rim toward the middle: purple reverse portal motes, with an occasional pale spark. A label floats above it with the destination's name and "Stand still to travel". It's about 2.3 blocks wide, 3.4 tall and always upright, turned to face whoever placed it.
+
+Nothing flashes, spins or pulses, and the particle rate is low. It's built from display entities and particles only, so it changes no block, can't be broken, and isn't saved in the world. `portals.particles: false` turns the particles off for a calmer or lighter portal. This look hasn't been seen in a real game client yet.
 
 ## Carrying a pass to a guarded server
 
@@ -42,7 +52,7 @@ destination:
 3. Set `accepts-transfers=true` on the destination server.
 4. Restart. Config changes only take effect after a restart.
 
-Until `destination.host` is set, the command tells players it isn't set up. Ops who run it are told exactly what's wrong and which file to fix, and the console says so at startup.
+Until `destination.host` is set, a portal tells players it isn't set up. Ops who step in or run the command are told exactly what's wrong and which file to fix, and the console says so at startup.
 
 ## Config
 
@@ -53,7 +63,9 @@ Until `destination.host` is set, the command tells players it isn't set up. Ops 
 | `destination.check-host`, `check-port` | empty, `0` | The address this server pings to see if the destination is up. Empty means the same as above. Set it if this server can't reach the destination by its public address. |
 | `destination.check-timeout-ms` | `3000` | How long the ping waits. |
 | `destination.pass.server`, `destination.pass.key-file` | none | Optional. See above. |
-| `command.name` | `wayport` | The command. |
+| `portals.max` | `20` | The most portals this server can have. |
+| `portals.particles` | `true` | The drift of particles inside each portal. |
+| `command.name` | `wayport` | The admin command. |
 | `command.aliases` | none | Other names for it. |
 | `countdown-seconds` | `5` | How long to stand still. |
 | `sounds` | `true` | The tick, chime and cancel sounds. |
@@ -65,7 +77,8 @@ The namespaced form, `/wayport:<name>`, works too. That's Paper, not a second co
 
 | Permission | Default | Allows |
 | --- | --- | --- |
-| `wayport.use` | ops | Using the command. Give it to the groups that should have it. Players without it don't see the command. |
+| `wayport.use` | ops | Using the portals. Give it to the groups that should have it. Players without it see the portals but are told they aren't open to them. |
+| `wayport.admin` | ops | The `/wayport` command: `place`, `remove`, `list`, and `go` (start a countdown without a portal). Players without it don't see the command. |
 
 ## Known limits
 
@@ -74,10 +87,15 @@ The namespaced form, `/wayport:<name>`, works too. That's Paper, not a second co
 - **Bedrock players** through Geyser haven't been tested.
 - **Older clients on 26.3:** with ViaVersion and ViaBackwards 5.12.2, Paper 26.3 kicked 1.21.11 and 26.1 test bots with "Invalid move player packet" as soon as they moved. That's between Paper and Via, not Wayport, but it may affect real older clients too. It hasn't been tried with a real client.
 - **Vehicles:** riding anything that moves cancels the countdown, because the player moves.
+- **One destination:** all portals on a server lead to the one destination in `config.yml`.
+- **Portals need their chunk loaded:** a portal is rebuilt when someone comes near enough to load it, which is when it matters.
+- **Standing in a wall:** a portal is only display entities, so it doesn't stop you walking through the space it stands in. Place it where there is room.
 
 ## Testing
 
 `./gradlew build` runs the unit tests: the status ping against fake servers, config parsing, the movement check, and the pass (a fixed test vector, the byte layout and the key file checks). `scripts/verify-pass-against-waystation.sh <TransferPass.java>` compiles Waystation's own `TransferPass` from a copy of its source and checks that it makes the same bytes as Wayport and accepts them.
+
+`test/portal.mjs` runs the same two servers and proves the portal: placing, the look's entities, no block changed, a player without permission, walking in and standing still, cancelling and re-entering, the transfer with the pass, a restart, the way closing when the key is missing, and removing. On Paper 26.1.2 and 26.2 the bot walks into the portal. On 26.3 bots can't move by themselves, so it is teleported into the portal's space and stands still there.
 
 `test/pass.mjs` runs two throwaway servers (25740 and 25741): Wayport on one, the released Waystation with its arrival guard on the other, with a made-up key. It needs `WAYPORT_TEST_WAYSTATION_JAR`. A bot records the cookie Wayport stores and answers the guard's cookie request with it after the transfer.
 

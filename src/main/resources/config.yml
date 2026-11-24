@@ -1,4 +1,6 @@
-# Wayport: one command that sends a player to another server after a countdown.
+# Wayport: a walk-in portal that sends a player to another server after a countdown.
+# Admins place portals with /wayport place while looking at the ground, remove them with /wayport remove, and
+# see them with /wayport list. Players with wayport.use walk in and stand still. Portals are saved in portals.yml.
 # Changes take effect after a restart.
 
 destination:
@@ -21,8 +23,14 @@ destination:
   #   server: ""
   #   key-file: "Waystation/transfer.key"
 
+portals:
+  # The most portals this server can have.
+  max: 20
+  # The slow drift of particles inside each portal. The ring and label are always shown.
+  particles: true
+
 command:
-  # The command players type, without the slash, and any other names for it.
+  # The admin command (wayport.admin), without the slash, and any other names for it.
   name: wayport
   aliases: []
 
@@ -49,4 +57,27 @@ messages:
   closed: "<red>The way to <destination><red> is closed right now.</red> <gray>You're staying here, and nothing has changed. Let a server admin know.</gray>"
   not-set-up: "<red>The return command isn't set up yet.</red> <gray>Let a server admin know.</gray>"
   not-set-up-admin: "<red>Wayport isn't set up: <problem>.</red> <gray>Fix plugins/Wayport/config.yml and restart the server.</gray>"
+  # Portals. <id>, <x>, <y>, <z> and <facing> describe one portal; <max> is the limit. These go to admins only.
+  usage: "<gray>Use <white>/wayport place</white> while looking at the ground, <white>/wayport remove [id]</white>, <white>/wayport list</white>, or <white>/wayport go</white> to start a countdown yourself.</gray>"
+  portal-look-at-ground: "<red>Look at the ground where the portal should stand, within 8 blocks, then try again.</red>"
+  portal-placed: "<green>Portal <id> placed at <x> <y> <z>, facing <facing>.</green> <gray>It changes no blocks. Remove it with /wayport remove <id>.</gray>"
+  portal-cant-place: "<red>The portal wasn't placed.</red> <gray>Either this server already has <max> portals or portals.yml couldn't be saved. The console says which.</gray>"
+  portal-removed: "<green>Portal <id> at <x> <y> <z> removed.</green>"
+  portal-cant-remove: "<red>The portal wasn't removed because portals.yml couldn't be saved.</red> <gray>The console says why.</gray>"
+  portal-none-near: "<red>No portal within 8 blocks.</red> <gray>Stand near one, or use /wayport remove with its id. /wayport list shows them.</gray>"
+  portal-unknown: "<red>There's no portal <id>.</red> <gray>/wayport list shows them.</gray>"
+  portal-list-empty: "<gray>No portals yet. Look at the ground and run /wayport place.</gray>"
+  portal-list-line: "<gray>Portal <white><id></white>: <x> <y> <z>, facing <facing></gray>"
+  # What players see at a portal.
+  portal-label: "<gray>Stand still to travel</gray>"
+  portal-enter: "<gray>This portal leads to <destination><gray>. Stand still here to go. Walk out to stay.</gray>"
+  portal-no-permission: "<gray>This portal isn't open to you yet, so nothing has happened. Ask a server admin if you think it should be.</gray>"
+  starting-portal: "<gray>Travelling to <destination><gray> in <seconds> seconds. Stand still, and don't take any damage.</gray>"
+  countdown-portal: "<gray>Travelling to <destination><gray> in <white><bold><seconds></bold></white>…</gray>"
+  cancelled-moved-portal: "<red>Cancelled: you moved.</red> <gray>Step out of the portal, then back in and stand still to try again.</gray>"
+  cancelled-damaged-portal: "<red>Cancelled: you took damage.</red> <gray>Step out of the portal, then back in and stand still to try again.</gray>"
+  cancelled-effect-portal: "<red>Cancelled: you were hit with a harmful effect.</red> <gray>Step out of the portal, then back in and stand still to try again.</gray>"
+  cancelled-teleported-portal: "<red>Cancelled: you were teleported.</red> <gray>Step out of the portal, then back in and stand still to try again.</gray>"
+  cancelled-shutdown-portal: "<red>Cancelled: this server is restarting.</red> <gray>Try again once it's back.</gray>"
+  offline-portal: "<red><destination><red> isn't reachable right now. You're staying here, and nothing has changed.</red> <gray>Step out of the portal and try again in a minute.</gray>"
   players-only: "Only players can use this."

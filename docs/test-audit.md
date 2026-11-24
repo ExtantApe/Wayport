@@ -1,5 +1,14 @@
 # Test audit
 
+## 2026-11-24: walk-in portals (0.4.0)
+
+- Promises: a portal changes no block; players without `wayport.use` are told it isn't open and nothing happens; standing still in it starts the countdown with the pass; cancels behave as before and don't loop; portals survive a restart; the way closes if the key is missing; the command is admin-only; no message names another player.
+- Covered:
+  - Geometry, facing, saving and reading (including bad entries), id numbering: unit `PortalSpecTest`. Stand-still check: unit `StillTrackerTest`. Every portal message key present and none naming a player: unit `SettingsTest`.
+  - `test/portal.mjs` (Paper 26.1.2, 26.2, 26.3, with Waystation 0.7.2 as the guarded server): place, entities and label standing, air left where it stands, list, save; a player without permission cannot see or use the command, is told once and nothing happens; admin walks in, countdown in the portal's wording with no command named; damage cancels and it doesn't restart until they step out and back in; the transfer carries the pass and the bot arrives on B; restart reloads the portal and it still works; missing key closes it with a logged reason; remove deletes the entities and the saved entry.
+  - `test/acceptance.mjs` now checks `wayport.admin` for the command.
+- Gaps skipped: how it looks in a real client, and walking through without stopping (covered by the unit test for the stand-still check; the bots would need real movement on 26.3); a player with `wayport.use` but not `wayport.admin` (needs a permissions plugin; the two checks are separate code paths and the admin one is covered).
+
 ## 2026-11-24: arrival pass (0.4.0, D283)
 
 - Promises: with a `pass` section a guarded destination admits the player; a missing, short, open or unreadable key, or one lost mid-countdown, sends nobody and tells the player plainly; the key is never logged or printed; no `pass` section changes nothing.

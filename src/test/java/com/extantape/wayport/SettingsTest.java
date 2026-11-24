@@ -131,4 +131,28 @@ class SettingsTest {
     void theClosedMessageIsInTheShippedConfig() {
         assertFalse(Settings.from(defaults()).message("closed").isEmpty());
     }
+
+    @Test
+    void everyPortalMessageKeyIsInTheShippedConfig() {
+        Settings s = Settings.from(defaults());
+        for (String key : List.of("usage", "portal-look-at-ground", "portal-placed", "portal-cant-place", "portal-removed",
+                "portal-cant-remove", "portal-none-near", "portal-unknown", "portal-list-empty", "portal-list-line",
+                "portal-label", "portal-enter", "portal-no-permission", "starting-portal", "countdown-portal",
+                "cancelled-moved-portal", "cancelled-damaged-portal", "cancelled-effect-portal",
+                "cancelled-teleported-portal", "cancelled-shutdown-portal", "offline-portal")) {
+            assertFalse(s.message(key).isEmpty(), key);
+        }
+        assertEquals(20, s.maxPortals());
+        assertTrue(s.particles());
+    }
+
+    @Test
+    void portalWordingNeverNamesAPlayer() {
+        // Portal messages are sent to one player or to admins, but none should ever carry a name placeholder.
+        Settings s = Settings.from(defaults());
+        for (var e : s.messages().entrySet()) {
+            assertFalse(e.getValue().toLowerCase().contains("<player"), e.getKey());
+            assertFalse(e.getValue().toLowerCase().contains("<name>"), e.getKey());
+        }
+    }
 }
