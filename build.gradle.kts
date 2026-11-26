@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "com.extantape"
-version = "0.4.0"
+version = "0.5.0"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(25))
@@ -17,8 +17,17 @@ repositories {
 // The oldest version this supports. It runs on 26.1, 26.2 and 26.3.
 val paperApi = "io.papermc.paper:paper-api:26.1.2.build.74-stable"
 
+// The test-only plugin test/api.mjs installs: it calls the API from the console, as another plugin would.
+val caller = sourceSets.create("caller") {
+    java.setSrcDirs(listOf("test/caller/src"))
+    resources.setSrcDirs(emptyList<String>())
+}
+
 dependencies {
     compileOnly(paperApi)
+
+    "callerCompileOnly"(paperApi)
+    "callerCompileOnly"(sourceSets.main.get().output)
 
     testImplementation(paperApi)
     testImplementation(platform("org.junit:junit-bom:5.11.4"))
@@ -45,3 +54,19 @@ tasks.jar {
     archiveBaseName.set("Wayport")
     from("LICENSE")
 }
+
+tasks.register<Jar>("callerJar") {
+    description = "Builds the test-only plugin that calls the API in the bot suite."
+    archiveFileName.set("ApiCaller.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("test-caller"))
+    from(caller.output)
+    from("test/caller/paper-plugin.yml")
+}
+
+tasks.javadoc {
+    // The API is the only part other plugins may rely on, so it is the only part documented for them.
+    include("com/extantape/wayport/api/**")
+    (options as StandardJavadocDocletOptions).addBooleanOption("Xdoclint:all", true)
+    (options as StandardJavadocDocletOptions).addBooleanOption("Werror", true)
+}
+tasks.check { dependsOn(tasks.javadoc) }

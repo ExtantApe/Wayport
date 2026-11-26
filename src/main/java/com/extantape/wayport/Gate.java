@@ -1,5 +1,6 @@
 package com.extantape.wayport;
 
+import com.extantape.wayport.api.WayportApi.SendResult;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -75,22 +76,25 @@ final class Gate implements Listener {
         request(player, false);
     }
 
-    /** A countdown for this player: from the command, or (portal) from standing still in a portal. */
-    void request(Player player, boolean portal) {
+    /**
+     * A countdown for this player: from the command, or (portal) from standing still in a portal or from another
+     * plugin through the API. The caller has already checked the player's permission. Says what it did.
+     */
+    SendResult request(Player player, boolean portal) {
         if (settings.problem() != null) {
             // Ops get the reason, so they can fix it without reading the console.
             send(player, player.isOp() ? "not-set-up-admin" : "not-set-up");
-            return;
+            return SendResult.NOT_SET_UP;
         }
         if (active.containsKey(player.getUniqueId())) {
             if (!portal) send(player, "already-counting");
-            return;
+            return SendResult.ALREADY_COUNTING;
         }
         // A destination that needs a pass is closed unless one can be made: say so before anyone stands waiting.
         if (settings.pass().configured() && !passKey().usable()) {
             refuseClosed(player.getName(), passKey());
             send(player, "closed");
-            return;
+            return SendResult.CLOSED;
         }
         Countdown c = new Countdown(player.getUniqueId(), player.getLocation(), settings.countdownSeconds());
         c.portal = portal;
@@ -103,6 +107,7 @@ final class Gate implements Listener {
         ping(c, up -> {
             if (!up) end(c, "offline");
         });
+        return SendResult.STARTED;
     }
 
     private void tick(Countdown c) {

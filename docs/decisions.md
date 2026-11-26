@@ -28,6 +28,10 @@ The owner's decisions about ReturnGate, with the date each was made. Server name
 
 - **Name (2026-11-14, owner, D194):** renamed Wayport. It will become a single walk-through gate to another server, with no command, on BlueMap and under HouseRules, in a later release. The owner asked that no old names be kept.
 
+## 2026-11-25
+
+- **API for other plugins (owner, D301):** "Wayport API, gate off till then (Recommended)". Wayport gains a small player-facing API so Waycave's start-chamber gate can send a player through Wayport. It answers from the player's own `wayport.use`, never from the caller's or the console's rights, and runs no command. Built 2026-11-26 as a Bukkit service, `com.extantape.wayport.api.WayportApi` version 1, released in 0.5.0. Choices made while building, for the owner to confirm: a refusal for permission or setup is silent so a hidden gate stays hidden; a countdown started through the API uses the portal's wording, which names no command; the pass key is checked at `send`, not at `access`, so asking stays cheap enough to do often.
+
 ## 2026-11-24
 
 - **Arrival pass (owner, D283):** "Teach Wayport. The entire point of it is to have server to server portal connections that are on brand." Wayport writes the same signed transfer pass Waystation's fargate does, so a guarded server admits its players, and refuses to send anyone when a guarded destination's pass can't be made.

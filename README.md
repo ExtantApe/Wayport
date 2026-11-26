@@ -2,7 +2,9 @@
 
 A Paper plugin for server-to-server portals. Players walk into a portal, stand still for 5 seconds and are sent to another server, with no command to type. Moving or taking damage cancels it, so it can't be used to get out of a fight. Admins place and remove portals with `/wayport`.
 
-**Status:** pre-release. 0.4.0 adds the arrival pass and the walk-in portal (below). On Paper 26.1.2, 26.2 and 26.3 it passed the older bot suite (42 to 44 checks), 22 checks of the pass against the released Waystation 0.7.2 with its arrival guard on, and 33 checks of the portal. On 26.3 the bot is teleported into the portal because bots can't move there. No real game client has used it, so how the portal looks, and a real client carrying the pass cookie across a transfer, are unconfirmed.
+**Status:** pre-release. 0.5.0 adds an API for other plugins (below): another plugin can ask whether a player may travel and start their trip, always with that player's own `wayport.use`. The new `test/api.mjs` bot suite passed 40 of 40 checks on Paper 26.1.2, 26.2 and 26.3 (2026-11-26), with the bots standing still. No real game client has used the API.
+
+0.4.0 added the arrival pass and the walk-in portal. On Paper 26.1.2, 26.2 and 26.3 it passed the older bot suite (42 to 44 checks), 22 checks of the pass against the released Waystation 0.7.2 with its arrival guard on, and 33 checks of the portal. On 26.3 the bot is teleported into the portal because bots can't move there. No real game client has used it, so how the portal looks, and a real client carrying the pass cookie across a transfer, are unconfirmed.
 
 Earlier results: It has passed a bot test suite on throwaway Paper 26.1.2, 26.2 and 26.3 servers, each tried as the sending server. The 0.3.0 rename changed only names, and the bot suite passed again under the new name on Paper 26.3 (42 of 42, 2026-11-23). No real game client has been transferred with it yet. See [Testing](#testing).
 
@@ -27,6 +29,25 @@ There are no homes, teleports, items or player commands, and nothing about the p
 A tall oval ring of dark purple crying obsidian beads, with a thinner ring of pale sea lantern beads just inside it. Both are display entities lit at full brightness, so the portal reads at night and in caves. A slow drift of particles moves inward from the rim toward the middle: purple reverse portal motes, with an occasional pale spark. A label floats above it with the destination's name and "Stand still to travel". It's about 2.3 blocks wide, 3.4 tall and always upright, turned to face whoever placed it.
 
 Nothing flashes, spins or pulses, and the particle rate is low. It's built from display entities and particles only, so it changes no block, can't be broken, and isn't saved in the world. `portals.particles: false` turns the particles off for a calmer or lighter portal. This look hasn't been seen in a real game client yet.
+
+## For other plugins
+
+A plugin that offers its own way in (a gate, a sign, a menu) asks Wayport instead of running its command. The API is one interface, `com.extantape.wayport.api.WayportApi`, registered with Bukkit's services manager while Wayport is enabled. Its javadoc is the full contract.
+
+```java
+WayportApi wayport = Bukkit.getServicesManager().load(WayportApi.class);
+if (wayport == null || wayport.apiVersion() < 1) return;   // no Wayport, or one too old: offer nothing
+if (wayport.mayUse(player)) showTheWayIn(player);           // ask as often as you like; it changes nothing
+// later, once the player has stopped where you want them to wait:
+WayportApi.SendResult result = wayport.send(player);        // STARTED means Wayport's countdown is running
+```
+
+- **The player's own rights.** `access`, `mayUse` and `send` are answered from the player's own `wayport.use` and Wayport's config. The caller's rights, the console's and an operator's are never lent, and no command is run for anyone. A player Wayport would turn away at a portal is turned away here.
+- `access(player)` says why: `ALLOWED`, `NO_PERMISSION` or `NOT_SET_UP`. `mayUse(player)` is the yes or no.
+- `send(player)` checks the permission again, then runs the same countdown a portal does, with the same cancels, destination check, arrival pass and transfer. It answers `STARTED`, `ALREADY_COUNTING`, `NO_PERMISSION`, `NOT_SET_UP` or `CLOSED` (the pass key is missing or unsafe). The player hears from Wayport only when a countdown starts or the way is closed. A refusal for permission or setup is silent, so a caller that hides its way in gives nothing away.
+- Call it on the main thread. Treat a missing service, an older version or any answer you don't know as no.
+- A Paper plugin that names these types lists Wayport under `dependencies.server` in its `paper-plugin.yml` with `join-classpath: true`. A plugin that would sooner not link against Wayport finds the service by the interface's name and calls it by reflection. Waycave does that for the gate in its start chamber.
+- `apiVersion()` is 1. It goes up when something is added, and what an existing method means doesn't change. Everything outside `com.extantape.wayport.api` is internal.
 
 ## Carrying a pass to a guarded server
 
@@ -77,7 +98,7 @@ The namespaced form, `/wayport:<name>`, works too. That's Paper, not a second co
 
 | Permission | Default | Allows |
 | --- | --- | --- |
-| `wayport.use` | ops | Using the portals. Give it to the groups that should have it. Players without it see the portals but are told they aren't open to them. |
+| `wayport.use` | ops | Using the portals, and traveling through another plugin that asks Wayport's API. Give it to the groups that should have it. Players without it see the portals but are told they aren't open to them. |
 | `wayport.admin` | ops | The `/wayport` command: `place`, `remove`, `list`, and `go` (start a countdown without a portal). Players without it don't see the command. |
 
 ## Known limits
@@ -94,6 +115,8 @@ The namespaced form, `/wayport:<name>`, works too. That's Paper, not a second co
 ## Testing
 
 `./gradlew build` runs the unit tests: the status ping against fake servers, config parsing, the movement check, and the pass (a fixed test vector, the byte layout and the key file checks). `scripts/verify-pass-against-waystation.sh <TransferPass.java>` compiles Waystation's own `TransferPass` from a copy of its source and checks that it makes the same bytes as Wayport and accepts them.
+
+`test/api.mjs` proves the API with bots on one throwaway server (127.0.0.1:25745, with a fake status responder on 25746). A test-only plugin in `test/caller` makes one API call per console command, typed and by reflection, so every refusal comes from the player's rights and not the caller's. It covers a player without `wayport.use` (refused, told nothing, not sent), an op, a player given `wayport.use` and nothing else, a permission taken away between asking and sending, a second send during a countdown, damage cancelling, the destination down, the pass key missing, a server with no destination, and a call off the main thread. Build the caller first with `./gradlew callerJar`. The bots stand still throughout, so it runs the same on 26.3.
 
 `test/portal.mjs` runs the same two servers and proves the portal: placing, the look's entities, no block changed, a player without permission, walking in and standing still, cancelling and re-entering, the transfer with the pass, a restart, the way closing when the key is missing, and removing. On Paper 26.1.2 and 26.2 the bot walks into the portal. On 26.3 bots can't move by themselves, so it is teleported into the portal's space and stands still there.
 

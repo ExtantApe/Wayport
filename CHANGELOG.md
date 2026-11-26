@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+
+- Added an API for other plugins, `com.extantape.wayport.api.WayportApi`, registered with Bukkit's services manager (D301). `access(player)` and `mayUse(player)` say whether Wayport would let a player travel, and `send(player)` starts the same countdown a portal does. Every answer comes from the player's own `wayport.use` and Wayport's config: the caller's rights are never lent and no command is run. `apiVersion()` is 1. The README has a short guide and the javadoc is the contract.
+- A refusal for permission or setup says nothing to the player, so a plugin that hides its way in gives nothing away. A closed way (pass key missing) still tells the player and logs the reason.
+- Nothing changes for portals, the command or the config.
+- Tested: The new `test/api.mjs` bot suite passed 40 of 40 checks on Paper 26.1.2, 26.2 and 26.3 (2026-11-26), with the bots standing still. Unit tests for the access rule and the API's shape; `./gradlew build` also checks the API's javadoc.
+- Not tested: a real game client; the older `acceptance`, `pass` and `portal` suites were not rerun for this release (the API suite covers the countdown they share); Wayport being disabled while a caller holds the API (Bukkit removes the service, and callers are told to look it up each time).
+
 ## 0.4.0
 
 - Added walk-in portals. `/wayport place` (looking at the ground) stands one up, `/wayport remove` and `/wayport list` manage them, and they are saved in `portals.yml`. A player with `wayport.use` walks in and stands still to start the countdown. Without it they get one plain line and nothing happens. A cancelled countdown doesn't restart until they step out and back in. The look is a ring of display entities with a slow particle drift and a label, with no block changed.

@@ -1,0 +1,8 @@
+name: ApiCaller
+version: '1'
+main: caller.ApiCaller
+api-version: '26.1'
+description: Test-only. Calls Wayport's API from the console, the way another plugin would.
+dependencies:
+  server:
+    Wayport: {load: BEFORE, required: true, join-classpath: true}
