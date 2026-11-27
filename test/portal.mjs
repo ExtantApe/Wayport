@@ -129,7 +129,7 @@ let spot
   await stepIn(p, spot.x, spot.z)
   await sleep(T_AFTER)
   check('with the key missing the portal is closed: told so, no countdown, no transfer', said(p, /is closed right now/) && !said(p, TRAVEL) && p.transfers.length === 0, p.chat_log.join(' | '))
-  check('and the reason is logged for admins', a.log.some(l => /Refused to send mid: .*transfer\.key is missing/.test(l)))
+  check('and the reason is logged for admins', a.log.some(l => /Refused to send a player: .*transfer\.key is missing/.test(l)))
   p.quit()
   putKey(keyA, KEY)
 }

@@ -1,5 +1,6 @@
 package com.extantape.wayport;
 
+import com.extantape.wayport.api.WayportApi;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -49,6 +50,9 @@ public final class WayportPlugin extends JavaPlugin {
         portals = new Portals(this, settings, gate, getDataFolder().toPath());
         getServer().getPluginManager().registerEvents(portals, this);
         portals.start();
+
+        // For other plugins (a gate, a sign, a menu): the player's own rights, never the caller's. See WayportApi.
+        getServer().getServicesManager().register(WayportApi.class, new Api(settings, gate), this, org.bukkit.plugin.ServicePriority.Normal);
 
         BasicCommand command = new BasicCommand() {
             @Override
@@ -136,11 +140,12 @@ public final class WayportPlugin extends JavaPlugin {
         registerCommand(settings.commandName(), "Admin command for the portal to another server: place, remove, list, or go.", settings.aliases(), command);
         getLogger().info("Command /" + settings.commandName()
                 + (settings.aliases().isEmpty() ? "" : " (also /" + String.join(", /", settings.aliases()) + ")")
-                + (problem == null ? " sends players to " + settings.host() + ":" + settings.port() : ""));
+                + (problem == null ? " is ready, and the destination is set." : " is registered, but the destination isn't set up."));
     }
 
     @Override
     public void onDisable() {
+        getServer().getServicesManager().unregisterAll(this); // nobody is handed an API whose plugin is off
         if (portals != null) portals.shutdown();
         if (gate != null) gate.cancelAll();
     }

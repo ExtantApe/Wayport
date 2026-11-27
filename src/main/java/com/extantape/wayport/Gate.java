@@ -1,5 +1,7 @@
 package com.extantape.wayport;
 
+import com.extantape.wayport.api.WayportApi;
+import com.extantape.wayport.api.WayportApi.SendResult;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -62,6 +64,8 @@ final class Gate implements Listener {
         boolean checking;
         /** Started by standing in a portal, so it speaks of the portal and never of the command. */
         boolean portal;
+        /** The permission this countdown was started under. The player must still hold it when it reaches zero. */
+        String permission;
 
         Countdown(UUID player, Location start, int seconds) {
             this.player = player;
@@ -75,25 +79,29 @@ final class Gate implements Listener {
         request(player, false);
     }
 
-    /** A countdown for this player: from the command, or (portal) from standing still in a portal. */
-    void request(Player player, boolean portal) {
+    /**
+     * A countdown for this player: from the command, or (portal) from standing still in a portal or from another
+     * plugin through the API. The caller has already checked the player's permission. Says what it did.
+     */
+    SendResult request(Player player, boolean portal) {
         if (settings.problem() != null) {
             // Ops get the reason, so they can fix it without reading the console.
             send(player, player.isOp() ? "not-set-up-admin" : "not-set-up");
-            return;
+            return SendResult.NOT_SET_UP;
         }
         if (active.containsKey(player.getUniqueId())) {
             if (!portal) send(player, "already-counting");
-            return;
+            return SendResult.ALREADY_COUNTING;
         }
         // A destination that needs a pass is closed unless one can be made: say so before anyone stands waiting.
         if (settings.pass().configured() && !passKey().usable()) {
-            refuseClosed(player.getName(), passKey());
+            refuseClosed(passKey());
             send(player, "closed");
-            return;
+            return SendResult.CLOSED;
         }
         Countdown c = new Countdown(player.getUniqueId(), player.getLocation(), settings.countdownSeconds());
         c.portal = portal;
+        c.permission = portal ? WayportPlugin.PERMISSION : WayportPlugin.ADMIN_PERMISSION;
         active.put(c.player, c);
         send(player, "starting", portal);
         actionBar(player, "countdown", c.secondsLeft, portal);
@@ -103,6 +111,7 @@ final class Gate implements Listener {
         ping(c, up -> {
             if (!up) end(c, "offline");
         });
+        return SendResult.STARTED;
     }
 
     private void tick(Countdown c) {
@@ -140,11 +149,16 @@ final class Gate implements Listener {
                 end(c, null);
                 return;
             }
+            // Asked again at the last moment: a right taken away during the countdown keeps the player here.
+            if (Api.decide(settings.problem() == null, p.hasPermission(c.permission)) != WayportApi.Access.ALLOWED) {
+                end(c, "no-longer-open");
+                return;
+            }
             if (settings.pass().configured()) {
                 // Read the key again now: it may have been removed or damaged during the countdown.
                 Pass.Key key = passKey();
                 if (!key.usable()) {
-                    refuseClosed(p.getName(), key);
+                    refuseClosed(key);
                     end(c, "closed");
                     return;
                 }
@@ -153,8 +167,7 @@ final class Gate implements Listener {
             stop(c);
             send(p, "sending");
             play(p, SENDING, 1.0f);
-            plugin.getLogger().info("Transferring " + p.getName() + " to " + settings.host() + ":" + settings.port()
-                    + (settings.pass().configured() ? " with a pass for " + settings.pass().server() : ""));
+            plugin.getLogger().info(sendingLine(settings.pass().configured()));
             p.transfer(settings.host(), settings.port());
         });
     }
@@ -164,14 +177,29 @@ final class Gate implements Listener {
         return Pass.readKey(pluginsDir.resolve(settings.pass().keyFile()));
     }
 
-    /** Tells the admins why, at most once a minute for the same reason so a repeated command can't fill the log. Never includes the key. */
-    private void refuseClosed(String playerName, Pass.Key key) {
+    /*
+     * What Wayport writes to the server log about a trip. None of it names the player or gives the destination's
+     * address: logs get copied, shared and backed up, and children play here.
+     */
+    static String sendingLine(boolean withPass) {
+        return "Sending a player to the destination" + (withPass ? ", with an arrival pass." : ".");
+    }
+
+    static String closedLine(String problem) {
+        return "Refused to send a player: the destination needs a pass, but " + problem + ". Nobody is sent until the shared key file is fixed.";
+    }
+
+    static String checkFailedLine() {
+        return "Destination check failed: the destination didn't answer.";
+    }
+
+    /** Tells the admins why, at most once a minute for the same reason so a repeated command can't fill the log. Never includes the key or the player. */
+    private void refuseClosed(Pass.Key key) {
         long now = System.currentTimeMillis();
         if (key.problem().equals(lastClosedReason) && now - lastClosedLog < 60_000) return;
         lastClosedLog = now;
         lastClosedReason = key.problem();
-        plugin.getLogger().severe("Refused to send " + playerName + ": the destination needs a pass, but " + key.problem()
-                + ". Nobody is sent until the shared key file is fixed.");
+        plugin.getLogger().severe(closedLine(key.problem()));
     }
 
     static boolean moved(Location start, Location now) {
@@ -186,7 +214,7 @@ final class Gate implements Listener {
         int timeout = settings.checkTimeoutMs();
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             boolean up = StatusPing.isUp(host, port, timeout);
-            if (!up) plugin.getLogger().info("Destination check failed: " + host + ":" + port + " didn't answer");
+            if (!up) plugin.getLogger().info(checkFailedLine());
             if (!plugin.isEnabled()) return;
             try {
                 Bukkit.getScheduler().runTask(plugin, () -> {

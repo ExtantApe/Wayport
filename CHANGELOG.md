@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0
+
+- Added an API for other plugins, `com.extantape.wayport.api.WayportApi`, registered with Bukkit's services manager (D301). `access(player)` and `mayUse(player)` say whether Wayport would let a player travel, and `send(player)` starts the same countdown a portal does. Every answer comes from the player's own `wayport.use` and Wayport's config: the caller's rights are never lent and no command is run. `apiVersion()` is 1. The README has a short guide and the javadoc is the contract.
+- A refusal for permission or setup says nothing to the player, so a plugin that hides its way in gives nothing away. A closed way (pass key missing) still tells the player and logs the reason.
+- **A permission taken away during the countdown now stops the trip.** At zero Wayport asks again whether the player holds the permission the countdown started under (`wayport.use` for portals and the API, `wayport.admin` for the command). If not, they stay and are told the way isn't open to them any more (`messages.no-longer-open`).
+- **The server log no longer names players or the destination's address.** The transfer line, the closed-way line, the failed destination check and the startup line are now neutral, for example "Sending a player to the destination".
+- Otherwise nothing changes for portals, the command or the config.
+- Tested: The `test/api.mjs` bot suite passed 50 of 50 checks on Paper 26.1.2, 26.2 and 26.3 (2026-11-26), with the bots standing still. The older suites were rerun on this build on all three versions and passed: `acceptance` 44/44, 44/44 and 42/42 (26.1.2, 26.2, 26.3), `pass` 22/22, `portal` 33/33. The checks for the mid-countdown permission and for the log lines failed against the build from before those fixes (8 of 50 failed) and pass now. Unit tests for the access rule and the API's shape; `./gradlew build` also checks the API's javadoc.
+- Not tested: a real game client; Wayport being disabled while a caller holds the API (Bukkit removes the service, and callers are told to look it up each time).
+
 ## 0.4.0
 
 - Added walk-in portals. `/wayport place` (looking at the ground) stands one up, `/wayport remove` and `/wayport list` manage them, and they are saved in `portals.yml`. A player with `wayport.use` walks in and stands still to start the countdown. Without it they get one plain line and nothing happens. A cancelled countdown doesn't restart until they step out and back in. The look is a ring of display entities with a slow particle drift and a label, with no block changed.

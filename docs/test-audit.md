@@ -1,5 +1,16 @@
 # Test audit
 
+## 2026-11-26: API for other plugins (0.5.0, D301)
+
+- Promises (added after review): a right removed during a countdown stops the trip at zero; the server log never names a player or gives the destination's address.
+- Promises: another plugin can ask whether a player may travel and start their trip; every answer comes from the player's own `wayport.use` and Wayport's config, never the caller's rights; a player a portal would turn away is turned away; refusals for permission or setup are silent; `send` checks the permission again; the countdown, cancels, destination check, pass and transfer are the portal's; the API is version 1 and found through Bukkit's services manager, typed or by name.
+- Covered:
+  - The access rule (all four cases), the API's shape (every deciding call takes the player and nothing else, names and return types that callers find by reflection, the enum names) and the implementation staying internal: unit `ApiTest`. The API's javadoc is checked by `./gradlew build`.
+  - `test/api.mjs` (Paper 26.1.2, 26.2, 26.3), through the test-only `ApiCaller` plugin driven from the console: version 1 registered; a player without `wayport.use` is `NO_PERMISSION`, typed and by reflection, is refused by `send` though the console asked, is told nothing in chat or the action bar and is not transferred; an op is `ALLOWED`, asking changes nothing, `send` starts the portal-worded countdown, a second `send` is `ALREADY_COUNTING`, one transfer to the configured address, no command or other player named; a player given `wayport.use` only (no op, no `wayport.admin`) can't see the admin command, is allowed, is cancelled by damage with no restart, and is transferred on a new `send`; a permission taken away after `access` makes `send` refuse silently; off the main thread the API refuses; destination down means told and not sent; pass key missing means `CLOSED`, told, logged, not sent; no destination means `NOT_SET_UP` even for an op, silently.
+  - After the safety review (2026-11-26): a permission taken away mid-countdown means no transfer at zero and a plain line to the player, with a control that a new grant goes through; and Wayport's log lines name no player and give no destination address. Both are `test/api.mjs` checks that failed against the build from before the fixes (8 of 50 failed there) and pass after. The log lines are also unit tested (`ApiTest`).
+  - This closes the gap skipped on 2026-11-24: a player with `wayport.use` but not `wayport.admin`.
+- Gaps skipped: a real client (batched with the other real-client checks); Wayport disabled while a caller holds the API (Bukkit's own service removal, and the javadoc tells callers to look it up each time). The older suites were rerun on this build on Paper 26.1.2, 26.2 and 26.3 and passed: `acceptance` 44/44, 44/44 and 42/42, `pass` 22/22, `portal` 33/33.
+
 ## 2026-11-24: walk-in portals (0.4.0)
 
 - Promises: a portal changes no block; players without `wayport.use` are told it isn't open and nothing happens; standing still in it starts the countdown with the pass; cancels behave as before and don't loop; portals survive a restart; the way closes if the key is missing; the command is admin-only; no message names another player.

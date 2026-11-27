@@ -89,7 +89,7 @@ const { copyFileSync } = await import('node:fs')
 copyFileSync(JAR, path.join(srcDir, 'plugins/Wayport.jar'))
 src = await new Server(srcDir, SRC_V, SRC_PORT).start()
 let dest = await startDest()
-check('Wayport loads on Paper ' + SRC_V, src.log.some(l => new RegExp(`\\[Wayport\\] Command /wayport sends players to 127\\.0\\.0\\.1:${TRANSFER_PORT}`).test(l)))
+check('Wayport loads on Paper ' + SRC_V, src.log.some(l => /\[Wayport\] Command \/wayport is ready, and the destination is set/.test(l)))
 
 probe = await player('probe')
 await sleep(1000)
@@ -232,12 +232,13 @@ async function damageCase(name, label, act, re = /cancelled: you took damage/) {
 }
 {
   const b = await player('leaver')
+  const logMark = src.log.length
   await start(b); await sleep(1000)
   b.quit()
   await sleep(AFTER)
   const back = await bot('leaver', { port: SRC_PORT, physics: PHYS })
   await sleep(AFTER)
-  check('logging out cancels it: no transfer on rejoining', back.transfers.length === 0 && !src.log.some(l => /Transferring leaver/.test(l)))
+  check('logging out cancels it: no transfer on rejoining', back.transfers.length === 0 && !src.since(logMark).some(l => /\[Wayport\] Sending a player/.test(l)))
   check('and nothing is left stuck: a new countdown starts', await start(back), back.chat_log.join(' | '))
   back.quit()
 }

@@ -13,7 +13,8 @@ const ROOT = new URL('../', import.meta.url).pathname
 const LIBS = path.join(ROOT, 'build/libs/')
 const built = existsSync(LIBS) ? readdirSync(LIBS).filter(f => /^Wayport-.*\.jar$/.test(f)) : []
 if (built.length !== 1) throw new Error(`Run ./gradlew clean build first: expected one Wayport jar in build/libs, found ${built.length}`)
-export const JAR = path.join(LIBS, built[0])
+// WAYPORT_TEST_JAR runs the suites against another build, for example an older one to show a new check catches it.
+export const JAR = process.env.WAYPORT_TEST_JAR ?? path.join(LIBS, built[0])
 
 // test/fetch-jars.mjs puts paper-26.2.jar, paper-26.3.jar, ViaVersion.jar and ViaBackwards.jar here.
 export const JARS = process.env.WAYPORT_TEST_JARS
