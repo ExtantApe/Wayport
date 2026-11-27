@@ -7,6 +7,7 @@
 //
 // WAYPORT_SOURCE=26.1.2|26.2|26.3 (default 26.3), WAYPORT_DEST (default 26.3), WAYPORT_TEST_WAYSTATION_JAR=<jar>,
 // WAYPORT_TEST_JARS, WAYPORT_TEST_EULA=accept, WAYPORT_TEST_JAVA=<java 25>:  node test/portal.mjs
+// WAYPORT_TEST_PORT=<port> moves the two servers to that port and the next one.
 import { bot, settle, sleep, said, saidCount, check, summary } from './harness.mjs'
 import { guardedPair, A_PORT } from './guarded.mjs'
 import { unlinkSync, readFileSync, existsSync } from 'node:fs'
@@ -16,7 +17,7 @@ const g = await guardedPair()
 const { A_V, aDir, keyA, KEY, putKey, config, b } = g
 const WALKS = A_V !== '26.3'
 const GROUND = -60 // a flat world: feet height of someone standing on it
-const TRAVEL = /Travelling to Test Destination in 3 seconds/
+const TRAVEL = /Traveling to Test Destination in 3 seconds/
 const NOT_OPEN = /This portal isn't open to you yet/
 const T_AFTER = 3000 + 3500 + 2000 // countdown, then the status check, then slack
 
@@ -94,7 +95,7 @@ let spot
   check('no command is mentioned', !p.chat_log.some(m => /\/wayport/.test(m)))
   await sleep(1000)
   a.send('damage walker 1')
-  await waitFor(() => said(p, /Cancelled: you took damage/), 3000)
+  await waitFor(() => said(p, /Canceled: you took damage/), 3000)
   check('damage cancels it, and says to step out and back in', said(p, /Step out of the portal, then back in/), p.chat_log.join(' | '))
   await sleep(T_AFTER)
   check('it does not start again while they stay in', saidCount(p, TRAVEL) === 1 && p.transfers.length === 0, `${saidCount(p, TRAVEL)} starts`)

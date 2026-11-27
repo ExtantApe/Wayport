@@ -37,7 +37,7 @@ command:
 # Seconds to stand still before the transfer.
 countdown-seconds: 5
 
-# A soft tick each second, a chime when the transfer starts and a low note if it's cancelled.
+# A soft tick each second, a chime when the transfer starts and a low note if it's canceled.
 sounds: true
 
 # MiniMessage. <destination> is the name above, <seconds> the seconds left, <command> the command with its slash,
@@ -48,11 +48,11 @@ messages:
   checking: "<gray>Checking <destination><gray>…</gray>"
   sending: "<gray>Sending you to <destination><gray>.</gray>"
   already-counting: "<gray>You're already on your way. Stand still until it's done.</gray>"
-  cancelled-moved: "<red>Return cancelled: you moved.</red> <gray>Stand still and run <white><command></white> again.</gray>"
-  cancelled-damaged: "<red>Return cancelled: you took damage.</red> <gray>Stand still and run <white><command></white> again.</gray>"
-  cancelled-effect: "<red>Return cancelled: you were hit with a harmful effect.</red> <gray>Stand still and run <white><command></white> again.</gray>"
-  cancelled-teleported: "<red>Return cancelled: you were teleported.</red> <gray>Stand still and run <white><command></white> again.</gray>"
-  cancelled-shutdown: "<red>Return cancelled: this server is restarting.</red> <gray>Try again once it's back.</gray>"
+  cancelled-moved: "<red>Return canceled: you moved.</red> <gray>Stand still and run <white><command></white> again.</gray>"
+  cancelled-damaged: "<red>Return canceled: you took damage.</red> <gray>Stand still and run <white><command></white> again.</gray>"
+  cancelled-effect: "<red>Return canceled: you were hit with a harmful effect.</red> <gray>Stand still and run <white><command></white> again.</gray>"
+  cancelled-teleported: "<red>Return canceled: you were teleported.</red> <gray>Stand still and run <white><command></white> again.</gray>"
+  cancelled-shutdown: "<red>Return canceled: this server is restarting.</red> <gray>Try again once it's back.</gray>"
   offline: "<red><destination><red> isn't reachable right now. You're staying here, and nothing has changed.</red> <gray>Try again in a minute.</gray>"
   no-longer-open: "<red>The way to <destination><red> isn't open to you any more.</red> <gray>You're staying here, and nothing has changed. Ask a server admin if you think it should be.</gray>"
   closed: "<red>The way to <destination><red> is closed right now.</red> <gray>You're staying here, and nothing has changed. Let a server admin know.</gray>"
@@ -73,12 +73,12 @@ messages:
   portal-label: "<gray>Stand still to travel</gray>"
   portal-enter: "<gray>This portal leads to <destination><gray>. Stand still here to go. Walk out to stay.</gray>"
   portal-no-permission: "<gray>This portal isn't open to you yet, so nothing has happened. Ask a server admin if you think it should be.</gray>"
-  starting-portal: "<gray>Travelling to <destination><gray> in <seconds> seconds. Stand still, and don't take any damage.</gray>"
-  countdown-portal: "<gray>Travelling to <destination><gray> in <white><bold><seconds></bold></white>…</gray>"
-  cancelled-moved-portal: "<red>Cancelled: you moved.</red> <gray>Step out of the portal, then back in and stand still to try again.</gray>"
-  cancelled-damaged-portal: "<red>Cancelled: you took damage.</red> <gray>Step out of the portal, then back in and stand still to try again.</gray>"
-  cancelled-effect-portal: "<red>Cancelled: you were hit with a harmful effect.</red> <gray>Step out of the portal, then back in and stand still to try again.</gray>"
-  cancelled-teleported-portal: "<red>Cancelled: you were teleported.</red> <gray>Step out of the portal, then back in and stand still to try again.</gray>"
-  cancelled-shutdown-portal: "<red>Cancelled: this server is restarting.</red> <gray>Try again once it's back.</gray>"
+  starting-portal: "<gray>Traveling to <destination><gray> in <seconds> seconds. Stand still, and don't take any damage.</gray>"
+  countdown-portal: "<gray>Traveling to <destination><gray> in <white><bold><seconds></bold></white>…</gray>"
+  cancelled-moved-portal: "<red>Canceled: you moved.</red> <gray>Step out of the portal, then back in and stand still to try again.</gray>"
+  cancelled-damaged-portal: "<red>Canceled: you took damage.</red> <gray>Step out of the portal, then back in and stand still to try again.</gray>"
+  cancelled-effect-portal: "<red>Canceled: you were hit with a harmful effect.</red> <gray>Step out of the portal, then back in and stand still to try again.</gray>"
+  cancelled-teleported-portal: "<red>Canceled: you were teleported.</red> <gray>Step out of the portal, then back in and stand still to try again.</gray>"
+  cancelled-shutdown-portal: "<red>Canceled: this server is restarting.</red> <gray>Try again once it's back.</gray>"
   offline-portal: "<red><destination><red> isn't reachable right now. You're staying here, and nothing has changed.</red> <gray>Step out of the portal and try again in a minute.</gray>"
   players-only: "Only players can use this."

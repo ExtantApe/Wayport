@@ -8,7 +8,7 @@
 // WAYPORT_TEST_WAYSTATION_JAR=<Waystation jar>. Also needs the variables acceptance.mjs does:
 // WAYPORT_TEST_JARS=<folder> WAYPORT_TEST_EULA=accept WAYPORT_TEST_JAVA=<java 25> node test/pass.mjs
 import { bot, sleep, said, check, summary } from './harness.mjs'
-import { guardedPair, GUARD_NAME } from './guarded.mjs'
+import { guardedPair, GUARD_NAME, A_PORT } from './guarded.mjs'
 import { unlinkSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 
@@ -18,7 +18,6 @@ check('B starts with the arrival guard on', b.log.some(l => /Arrival guard on: o
 let a = null
 const startA = async yaml => { a = await g.startA(yaml) }
 const sendFromA = waitMs => g.sendFromA(waitMs)
-const A_PORT = 25740
 const physics = false
 if (process.env.PASS_DEBUG) process.on('exit', () => console.log((a?.log ?? []).filter(l => /Wayport|ERROR|WARN/.test(l)).join('\n')))
 
