@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.1
+
+- The built-in messages now use US spelling: "Traveling to" in the two portal countdown lines, and "Canceled" or "Return canceled" in the ten lines a stopped countdown sends. The comments in `config.yml`, one log line, the README and the docs follow.
+- Config keys keep their names (`messages.cancelled-moved` and the rest), so no config needs editing and nothing is renamed.
+- A server that already has a `plugins/Wayport/config.yml` keeps the text in it. Wayport writes the whole default file on first start, so an existing file still holds the old wording until an admin edits those lines or deletes them. The new defaults reach fresh installs and any message key a server's file doesn't have.
+- The bot suites take `WAYPORT_TEST_PORT` to move their servers off the default ports.
+- Tested: a new unit test, `SpellingTest`, scans every default message and the jar's `config.yml` and `paper-plugin.yml` (outside their keys) for six UK spellings. It failed against the 0.5.0 config and passes now. `./gradlew build` passed with 45 unit tests. The `portal` bot suite passed 33 of 33 checks and `api` 50 of 50 on Paper 26.3 (2026-11-26), both matching on the new wording as the bots received it.
+- Not tested: the `acceptance` and `pass` suites, and Paper 26.1.2 and 26.2, were not rerun for this text-only change; `acceptance` matches on the new wording and was edited without being run. A real game client.
+
 ## 0.5.0
 
 - Added an API for other plugins, `com.extantape.wayport.api.WayportApi`, registered with Bukkit's services manager (D301). `access(player)` and `mayUse(player)` say whether Wayport would let a player travel, and `send(player)` starts the same countdown a portal does. Every answer comes from the player's own `wayport.use` and Wayport's config: the caller's rights are never lent and no command is run. `apiVersion()` is 1. The README has a short guide and the javadoc is the contract.
@@ -12,7 +21,7 @@
 
 ## 0.4.0
 
-- Added walk-in portals. `/wayport place` (looking at the ground) stands one up, `/wayport remove` and `/wayport list` manage them, and they are saved in `portals.yml`. A player with `wayport.use` walks in and stands still to start the countdown. Without it they get one plain line and nothing happens. A cancelled countdown doesn't restart until they step out and back in. The look is a ring of display entities with a slow particle drift and a label, with no block changed.
+- Added walk-in portals. `/wayport place` (looking at the ground) stands one up, `/wayport remove` and `/wayport list` manage them, and they are saved in `portals.yml`. A player with `wayport.use` walks in and stands still to start the countdown. Without it they get one plain line and nothing happens. A canceled countdown doesn't restart until they step out and back in. The look is a ring of display entities with a slow particle drift and a label, with no block changed.
 - The `/wayport` command is now admin-only (`wayport.admin`, default op). With no argument or `go` it still starts a countdown for the admin.
 
 - Added the arrival pass. With `destination.pass` set, Wayport stores a signed pass in the transfer cookie `waystation:pass` before the transfer, so a server running Waystation's arrival guard admits the player. It fails closed: a missing, short, open or unreadable key file means no countdown and a plain message to the player, with the reason in the admin log.

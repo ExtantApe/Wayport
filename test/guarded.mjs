@@ -5,7 +5,9 @@ import { copyFileSync, mkdirSync, writeFileSync, chmodSync, existsSync, readFile
 import { randomBytes } from 'node:crypto'
 import path from 'node:path'
 
-export const A_PORT = 25740, B_PORT = 25741
+// WAYPORT_TEST_PORT moves the pair: A takes that port and B the next one.
+export const A_PORT = Number(process.env.WAYPORT_TEST_PORT ?? 25740), B_PORT = A_PORT + 1
+if (!Number.isInteger(A_PORT) || A_PORT < 1024 || A_PORT > 65534) throw new Error('WAYPORT_TEST_PORT must be a port from 1024 to 65534')
 export const GUARD_NAME = 'arrival-test'
 
 export async function guardedPair() {

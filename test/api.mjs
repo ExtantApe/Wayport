@@ -8,11 +8,14 @@
 // Build first with ./gradlew clean build callerJar, then:
 // WAYPORT_SOURCE=26.1.2|26.2|26.3 (default 26.3) WAYPORT_TEST_JARS=<folder> WAYPORT_TEST_EULA=accept
 // WAYPORT_TEST_JAVA=<java 25> node test/api.mjs
+// WAYPORT_TEST_PORT=<port> moves the server to that port and the fake responder to the next one.
 import { JAR, freshServer, writeConfig, Server, FakeStatus, bot, sleep, said, saidCount, check, summary, BASE } from './harness.mjs'
 import { copyFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 
-const PORT = 25745, FAKE_PORT = 25746
+// WAYPORT_TEST_PORT moves both: the server takes that port and the fake status responder the next one.
+const PORT = Number(process.env.WAYPORT_TEST_PORT ?? 25745), FAKE_PORT = PORT + 1
+if (!Number.isInteger(PORT) || PORT < 1024 || PORT > 65534) throw new Error('WAYPORT_TEST_PORT must be a port from 1024 to 65534')
 const V = process.env.WAYPORT_SOURCE ?? '26.3'
 if (!['26.1.2', '26.2', '26.3'].includes(V)) throw new Error('WAYPORT_SOURCE must be 26.1.2, 26.2 or 26.3')
 const CALLER = new URL('../build/test-caller/ApiCaller.jar', import.meta.url).pathname
@@ -28,7 +31,7 @@ ${pass}
 countdown-seconds: 3
 sounds: false
 `
-const TRAVEL = /Travelling to Test Destination in 3 seconds/
+const TRAVEL = /Traveling to Test Destination in 3 seconds/
 const AFTER = 3000 + 3500 + 1500 // a countdown, the status check, and slack: any transfer started now has happened
 const NAMES = ['opal', 'kid', 'guest', 'lapsed', 'midway', 'late', 'shut', 'early']
 
@@ -118,7 +121,7 @@ check('the API is registered as version 1', await api('version') === 'version 1'
   check('sending them starts a countdown', await api('send', 'guest') === 'send guest STARTED' && await waitFor(() => said(p, TRAVEL), 2000))
   await sleep(800)
   s.send('damage guest 1')
-  check('damage cancels it, as at a portal', await waitFor(() => said(p, /Cancelled: you took damage/), 3000), p.chat_log.join(' | '))
+  check('damage cancels it, as at a portal', await waitFor(() => said(p, /Canceled: you took damage/), 3000), p.chat_log.join(' | '))
   await sleep(AFTER)
   check('and it does not restart or transfer by itself', saidCount(p, TRAVEL) === 1 && p.transfers.length === 0)
   check('a new send starts it again', await api('send', 'guest') === 'send guest STARTED')

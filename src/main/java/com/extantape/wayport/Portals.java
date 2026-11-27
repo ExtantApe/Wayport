@@ -244,7 +244,7 @@ final class Portals implements Listener {
         double u = Math.cos(angle) * rx, v = CENTER_Y + Math.sin(angle) * ry;
         double tu = -Math.sin(angle) * rx, tv = Math.cos(angle) * ry; // the way the ring runs here
         float turn = (float) Math.atan2(tv, tu);
-        // Long enough to touch its neighbours, so the ring looks drawn and not dotted.
+        // Long enough to touch its neighbors, so the ring looks drawn and not dotted.
         float len = (float) ((2 * Math.PI / beads) * Math.hypot(tu, tv) * 1.08);
         Quaternionf rotation = new Quaternionf(new AxisAngle4f(turn, 0f, 0f, 1f));
         Vector3f scale = new Vector3f(len, width, depth);

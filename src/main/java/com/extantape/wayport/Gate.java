@@ -40,7 +40,7 @@ final class Gate implements Listener {
     // Sound cues, so the countdown can be followed without watching the action bar.
     private static final Sound TICK = Sound.sound(Key.key("block.note_block.hat"), Sound.Source.MASTER, 0.5f, 1.0f);
     private static final Sound SENDING = Sound.sound(Key.key("block.note_block.chime"), Sound.Source.MASTER, 0.7f, 1.5f);
-    private static final Sound CANCELLED = Sound.sound(Key.key("block.note_block.bass"), Sound.Source.MASTER, 0.7f, 0.6f);
+    private static final Sound CANCELED = Sound.sound(Key.key("block.note_block.bass"), Sound.Source.MASTER, 0.7f, 0.6f);
 
     private final JavaPlugin plugin;
     private final Settings settings;
@@ -221,7 +221,7 @@ final class Gate implements Listener {
                     if (active.get(c.player) == c) then.accept(up);
                 });
             } catch (RuntimeException _) {
-                // The plugin was disabled in between: onDisable has already cancelled everything.
+                // The plugin was disabled in between: onDisable has already canceled everything.
             }
         });
     }
@@ -239,7 +239,7 @@ final class Gate implements Listener {
             player.sendActionBar(Component.empty());
             if (messageKey != null) {
                 send(player, messageKey, c.portal);
-                play(player, CANCELLED, 1.0f);
+                play(player, CANCELED, 1.0f);
             }
         }
     }
@@ -255,7 +255,7 @@ final class Gate implements Listener {
             try {
                 end(c, "cancelled-shutdown");
             } catch (RuntimeException e) {
-                plugin.getLogger().log(Level.WARNING, "Couldn't tell a player their return was cancelled", e);
+                plugin.getLogger().log(Level.WARNING, "Couldn't tell a player their return was canceled", e);
             }
         }
         active.clear();

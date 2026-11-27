@@ -116,7 +116,7 @@ probe.quit()
   await waitFor(() => b.transfers.length > 0, AFTER)
   clearInterval(turning)
   check('counts down and sends the transfer packet to the configured host and port', ok && transferredTo(b, TRANSFER_PORT), JSON.stringify(b.transfers))
-  if (PHYS) check('repeated head turns don\'t cancel it', !said(b, /cancelled/))
+  if (PHYS) check('repeated head turns don\'t cancel it', !said(b, /canceled/))
   check('the countdown shows in the action bar', b.bar_log.some(m => /Returning to/.test(m) && /Test Destination/.test(m) && /\b3\b/.test(m)), b.bar_log.slice(-3).join(' | '))
   check('says where it\'s sending you', said(b, /Sending you to Test Destination/))
   const ticks = b.sounds.length
@@ -134,7 +134,7 @@ probe.quit()
   await sleep(1200)
   if (PHYS) { b.setControlState('forward', true); await sleep(600); b.setControlState('forward', false) } else pistonPush(b)
   await sleep(AFTER)
-  check(PHYS ? 'walking cancels it' : 'being moved a block by a piston cancels it', said(b, /cancelled: you moved/) && b.transfers.length === 0, b.chat_log.join(' | '))
+  check(PHYS ? 'walking cancels it' : 'being moved a block by a piston cancels it', said(b, /canceled: you moved/) && b.transfers.length === 0, b.chat_log.join(' | '))
   check('the cancel message says how to try again, with the configured command', said(b, /Stand still and run \/wayport again/))
   b.quit()
 }
@@ -144,7 +144,7 @@ if (PHYS) {
   await sleep(1000)
   b.setControlState('jump', true); await sleep(300); b.setControlState('jump', false)
   await sleep(AFTER)
-  check('jumping cancels it', said(b, /cancelled: you moved/) && b.transfers.length === 0, b.chat_log.join(' | '))
+  check('jumping cancels it', said(b, /canceled: you moved/) && b.transfers.length === 0, b.chat_log.join(' | '))
   b.quit()
 }
 
@@ -159,7 +159,7 @@ if (PHYS) {
 }
 
 // Damage
-async function damageCase(name, label, act, re = /cancelled: you took damage/) {
+async function damageCase(name, label, act, re = /canceled: you took damage/) {
   const b = await player(name)
   await start(b)
   await sleep(800)
@@ -187,7 +187,7 @@ async function damageCase(name, label, act, re = /cancelled: you took damage/) {
   await attacker.lookAt(target.position.offset(0, 1.5, 0), true)
   attacker.attack(target)
   await sleep(AFTER)
-  check('another player hitting you cancels it', said(victim, /cancelled: you took damage/) && victim.transfers.length === 0, victim.chat_log.join(' | '))
+  check('another player hitting you cancels it', said(victim, /canceled: you took damage/) && victim.transfers.length === 0, victim.chat_log.join(' | '))
   victim.quit(); attacker.quit()
 }
 ;(await damageCase('faller', 'fall damage cancels it (applied with /damage: a real fall needs moving, which cancels first)',
@@ -200,16 +200,16 @@ async function damageCase(name, label, act, re = /cancelled: you took damage/) {
   const p = blockPos(b); src.send(`fill ${p.x - 2} ${p.y} ${p.z - 2} ${p.x + 2} ${p.y + 1} ${p.z + 2} minecraft:air replace minecraft:fire`); b.quit()
 }
 ;(await damageCase('poisoned', 'a harmful potion effect (poison) cancels it',
-  async () => src.send('effect give poisoned minecraft:poison 10 1'), /cancelled: you (were hit with a harmful effect|took damage)/)).quit()
+  async () => src.send('effect give poisoned minecraft:poison 10 1'), /canceled: you (were hit with a harmful effect|took damage)/)).quit()
 ;(await damageCase('harmed', 'an instant damage potion cancels it',
-  async () => src.send('effect give harmed minecraft:instant_damage 1 0'), /cancelled: you (were hit with a harmful effect|took damage)/)).quit()
+  async () => src.send('effect give harmed minecraft:instant_damage 1 0'), /canceled: you (were hit with a harmful effect|took damage)/)).quit()
 {
   const b = await player('sped')
   await start(b)
   await sleep(800)
   src.send('effect give sped minecraft:speed 30 1')
   await waitFor(() => b.transfers.length > 0, AFTER)
-  check('a helpful effect (speed) doesn\'t cancel it', transferredTo(b, TRANSFER_PORT) && !said(b, /cancelled/), b.chat_log.join(' | '))
+  check('a helpful effect (speed) doesn\'t cancel it', transferredTo(b, TRANSFER_PORT) && !said(b, /canceled/), b.chat_log.join(' | '))
   b.quit()
 }
 
@@ -219,7 +219,7 @@ async function damageCase(name, label, act, re = /cancelled: you took damage/) {
   await start(b); await sleep(800)
   src.send(`tp ported ${x + 100} ${Math.floor(b.entity.position.y)} 50`)
   await sleep(AFTER)
-  check('being teleported cancels it', said(b, /cancelled: you were teleported/) && b.transfers.length === 0, b.chat_log.join(' | '))
+  check('being teleported cancels it', said(b, /canceled: you were teleported/) && b.transfers.length === 0, b.chat_log.join(' | '))
   b.quit()
 }
 {
@@ -227,7 +227,7 @@ async function damageCase(name, label, act, re = /cancelled: you took damage/) {
   await start(b); await sleep(800)
   src.send('kill killed')
   await sleep(AFTER)
-  check('being killed cancels it, with no later transfer', said(b, /cancelled/) && b.transfers.length === 0, b.chat_log.join(' | '))
+  check('being killed cancels it, with no later transfer', said(b, /canceled/) && b.transfers.length === 0, b.chat_log.join(' | '))
   b.quit()
 }
 {
@@ -335,7 +335,7 @@ await restartSource(config())
   const reloaded = out.some(l => /Reload complete/i.test(l))
   await sleep(AFTER)
   if (reloaded) {
-    check('a plugin reload during a countdown cancels it and says so', said(b, /cancelled: this server is restarting/) && b.transfers.length === 0, b.chat_log.join(' | '))
+    check('a plugin reload during a countdown cancels it and says so', said(b, /canceled: this server is restarting/) && b.transfers.length === 0, b.chat_log.join(' | '))
     // ViaVersion warns it doesn't survive a reload, and on 26.2 it drops connections made before one,
     // so check what's left of Wayport with a fresh connection.
     b.quit(); await sleep(1000)
@@ -354,7 +354,7 @@ await restartSource(config())
   await start(b); await sleep(1000)
   await src.ask('minecraft:reload', 4000)
   await waitFor(() => b.transfers.length > 0, AFTER)
-  check('a data pack /reload during a countdown leaves it running: one transfer', b.transfers.length === 1 && !said(b, /cancelled/), b.chat_log.join(' | '))
+  check('a data pack /reload during a countdown leaves it running: one transfer', b.transfers.length === 1 && !said(b, /canceled/), b.chat_log.join(' | '))
   b.quit()
 }
 {
