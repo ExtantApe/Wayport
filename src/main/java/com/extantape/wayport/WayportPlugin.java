@@ -140,7 +140,7 @@ public final class WayportPlugin extends JavaPlugin {
         registerCommand(settings.commandName(), "Admin command for the portal to another server: place, remove, list, or go.", settings.aliases(), command);
         getLogger().info("Command /" + settings.commandName()
                 + (settings.aliases().isEmpty() ? "" : " (also /" + String.join(", /", settings.aliases()) + ")")
-                + (problem == null ? " sends players to " + settings.host() + ":" + settings.port() : ""));
+                + (problem == null ? " is ready, and the destination is set." : " is registered, but the destination isn't set up."));
     }
 
     @Override

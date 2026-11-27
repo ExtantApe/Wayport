@@ -45,6 +45,23 @@ class ApiTest {
     }
 
     @Test
+    void aRightTakenAwayDuringTheCountdownIsARefusalAtZero() {
+        // Gate asks this same rule again when a countdown reaches zero, with the permission it was started under.
+        assertEquals(Access.NO_PERMISSION, Api.decide(true, false));
+    }
+
+    @Test
+    void whatIsLoggedAboutATripNamesNoPlayerAndGivesNoAddress() {
+        // The lines are built from nothing but a yes or no and the key file's problem, so there is no name or
+        // address they could carry. A digit would be the first sign of a port or an address creeping back in.
+        for (String line : List.of(Gate.sendingLine(true), Gate.sendingLine(false), Gate.checkFailedLine(), Gate.closedLine("the key file is missing"))) {
+            assertFalse(line.matches(".*\\d.*"), line);
+            assertTrue(line.contains("a player") || line.contains("the destination"), line);
+        }
+        assertEquals("Sending a player to the destination, with an arrival pass.", Gate.sendingLine(true));
+    }
+
+    @Test
     void theImplementationStaysInternal() {
         assertFalse(Modifier.isPublic(Api.class.getModifiers()));
     }

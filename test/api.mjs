@@ -30,7 +30,7 @@ sounds: false
 `
 const TRAVEL = /Travelling to Test Destination in 3 seconds/
 const AFTER = 3000 + 3500 + 1500 // a countdown, the status check, and slack: any transfer started now has happened
-const NAMES = ['opal', 'kid', 'guest', 'lapsed', 'late', 'shut', 'early']
+const NAMES = ['opal', 'kid', 'guest', 'lapsed', 'midway', 'late', 'shut', 'early']
 
 console.log(`Test server in ${BASE}: Wayport's API on Paper ${V}`)
 const dir = freshServer('api', { version: V, port: PORT, plugins: [CALLER] })
@@ -66,6 +66,14 @@ async function player(name, { op = false } = {}) {
 }
 const quiet = p => p.chat_log.length === 0 && p.bar_log.length === 0
 const sentHome = p => p.transfers.length === 1 && p.transfers[0].host === '127.0.0.1' && p.transfers[0].port === PORT
+/** Wayport's own log lines must never name a player or give the destination's address. */
+function checkLogPrivacy(where) {
+  const lines = s.log.filter(l => /\[Wayport\]/.test(l))
+  const named = lines.filter(l => NAMES.some(n => new RegExp(`\\b${n}\\b`).test(l)))
+  const addressed = lines.filter(l => /127\.0\.0\.1|25745|25746/.test(l))
+  check(`Wayport's log on ${where} names no player`, lines.length > 0 && named.length === 0, named.slice(0, 2).join(' | '))
+  check(`and gives no destination address`, addressed.length === 0, addressed.slice(0, 2).join(' | '))
+}
 const waitFor = async (fn, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await sleep(100) } return fn() }
 
 // ---------- A set-up server ----------
@@ -133,6 +141,20 @@ check('the API is registered as version 1', await api('version') === 'version 1'
   p.quit()
 }
 
+// A permission taken away while the countdown runs: at zero Wayport asks again, and the player stays.
+{
+  const p = await player('midway')
+  await api('grant', 'midway')
+  check('a countdown starts for a player who holds the permission', await api('send', 'midway') === 'send midway STARTED' && await waitFor(() => said(p, TRAVEL), 2000))
+  await sleep(1000)
+  check('the permission is taken away mid-countdown', await api('revoke', 'midway') === 'revoke midway use=false')
+  await sleep(AFTER)
+  check('at zero they are not transferred', p.transfers.length === 0, `${p.transfers.length} transfers`)
+  check('and are told the way isn\'t open to them any more, with nothing changed', said(p, /isn't open to you any more/) && said(p, /nothing has changed/), p.chat_log.join(' | '))
+  check('given it back, a new send goes through (the control)', await api('grant', 'midway') === 'grant midway use=true admin=false op=false' && await api('send', 'midway') === 'send midway STARTED' && await waitFor(() => p.transfers.length === 1, AFTER))
+  p.quit()
+}
+
 // The destination is down: the player stays and is told.
 {
   await fake.stop()
@@ -145,6 +167,8 @@ check('the API is registered as version 1', await api('version') === 'version 1'
   await fake.start()
 }
 check('no Wayport errors on the set-up server', s.errors().length === 0, s.errors().slice(0, 3).join(' | '))
+check('Wayport logged each trip', s.log.filter(l => /\[Wayport\] Sending a player to the destination/.test(l)).length >= 3)
+checkLogPrivacy('the set-up server')
 
 // ---------- A destination that needs a pass, with no key ----------
 await boot(config({ pass: '  pass: {server: arrival-test, key-file: Waystation/transfer.key}' }))
@@ -154,9 +178,10 @@ await boot(config({ pass: '  pass: {server: arrival-test, key-file: Waystation/t
   check('but send answers CLOSED', await api('send', 'shut') === 'send shut CLOSED')
   await sleep(AFTER)
   check('the player is told the way is closed, with no countdown and no transfer', said(p, /is closed right now/) && !said(p, TRAVEL) && p.transfers.length === 0, p.chat_log.join(' | '))
-  check('and the reason is logged for admins', s.log.some(l => /Refused to send shut: .*transfer\.key is missing/.test(l)))
+  check('and the reason is logged for admins', s.log.some(l => /Refused to send a player: .*transfer\.key is missing/.test(l)))
   p.quit()
 }
+checkLogPrivacy('the server with the key missing')
 
 // ---------- Not set up ----------
 await boot(config({ host: '' }))

@@ -77,8 +77,10 @@ public interface WayportApi {
      * Starts this player's trip, exactly as standing still in a Wayport portal does. Wayport checks the player's own
      * permission again, then runs its usual countdown: the seconds show in the action bar, and moving more than a
      * tenth of a block, taking damage, a harmful effect, a teleport, death or logging out cancels it and tells the
-     * player why. At zero Wayport checks the destination is up, stores the arrival pass if one is configured, and
-     * transfers the player. If the destination is down the player is told so and stays, with nothing changed.
+     * player why. At zero Wayport checks that the player still holds {@code wayport.use} and that the destination is
+     * up, stores the arrival pass if one is configured, and
+     * transfers the player. If the permission has gone or the destination is down, the player is told so and stays,
+     * with nothing changed.
      *
      * <p>Call it once the player is standing still where you want them to wait: a player who is still walking
      * cancels the countdown with their next step. After a cancel, call it again only when the player asks again

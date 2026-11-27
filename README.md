@@ -2,7 +2,7 @@
 
 A Paper plugin for server-to-server portals. Players walk into a portal, stand still for 5 seconds and are sent to another server, with no command to type. Moving or taking damage cancels it, so it can't be used to get out of a fight. Admins place and remove portals with `/wayport`.
 
-**Status:** pre-release. 0.5.0 adds an API for other plugins (below): another plugin can ask whether a player may travel and start their trip, always with that player's own `wayport.use`. The new `test/api.mjs` bot suite passed 40 of 40 checks on Paper 26.1.2, 26.2 and 26.3 (2026-11-26), with the bots standing still. No real game client has used the API.
+**Status:** pre-release. 0.5.0 adds an API for other plugins (below): another plugin can ask whether a player may travel and start their trip, always with that player's own `wayport.use`. The `test/api.mjs` bot suite passed 50 of 50 checks on Paper 26.1.2, 26.2 and 26.3 (2026-11-26), with the bots standing still. The older suites were rerun on this build on all three versions and passed: `acceptance` 44, 44 and 42 of the same (26.1.2, 26.2, 26.3), `pass` 22 of 22, `portal` 33 of 33. No real game client has used the API.
 
 0.4.0 added the arrival pass and the walk-in portal. On Paper 26.1.2, 26.2 and 26.3 it passed the older bot suite (42 to 44 checks), 22 checks of the pass against the released Waystation 0.7.2 with its arrival guard on, and 33 checks of the portal. On 26.3 the bot is teleported into the portal because bots can't move there. No real game client has used it, so how the portal looks, and a real client carrying the pass cookie across a transfer, are unconfirmed.
 
@@ -18,7 +18,7 @@ Earlier results: It has passed a bot test suite on throwaway Paper 26.1.2, 26.2 
 2. A player walks into the portal. Walking through does nothing. They have to stop inside it. A line in chat says where it leads and that they should stand still to go.
 3. After about a third of a second of standing still, a 5-second countdown starts. The seconds show in the action bar, with a soft tick each second that rises in pitch, so it can be followed by ear too.
 4. The countdown cancels if the player moves more than 0.1 blocks, takes any damage, gets a harmful potion effect, is teleported, dies or logs out. The player hears a low note and reads why it stopped. A cancelled countdown doesn't restart while they stay inside: they step out and back in and stand still to try again.
-5. At zero Wayport checks the destination again. If it's up, a chime plays and the player is transferred. If not, they're told it isn't reachable, that nothing has changed, and to try again in a minute.
+5. At zero Wayport checks that the player still holds `wayport.use`, so a permission taken away during the countdown keeps them here, and checks the destination again. If it's up, a chime plays and the player is transferred. If not, they're told it isn't reachable, that nothing has changed, and to try again in a minute.
 
 Players without `wayport.use` can see the portal. If they step into it they get one plain line saying it isn't open to them yet, and nothing else happens.
 
@@ -67,6 +67,12 @@ destination:
 - With no `pass` section nothing changes: no cookie is stored. A guarded destination will refuse those players.
 
 ## Install
+
+**Who can travel.** `wayport.use` is the only thing that decides who may leave through a portal or through another plugin's way in. Wayport doesn't consult Posse or any other grouping plugin. Give `wayport.use` only to the groups meant to travel, and leave it off kids' groups unless they are meant to reach the destination. It defaults to ops only.
+
+**With Waycave.** Waycave 0.9.0 and Wayport 0.5.0 go in together: Waycave's gate to another server needs this API, and an older Wayport leaves that gate hidden.
+
+**Logs.** Wayport's log lines never name a player or give the destination's address.
 
 1. Put `Wayport-<version>.jar` in `plugins/` and start the server once.
 2. In `plugins/Wayport/config.yml`, set `destination.host`, `destination.port` and `destination.name`.
