@@ -66,6 +66,16 @@ destination:
 - **Fail closed.** With a `pass` section, a key that is missing, shorter than 32 bytes, readable by others or unreadable closes the way. Wayport starts no countdown, tells the player "The way to ... is closed right now. You're staying here, and nothing has changed. Let a server admin know." and logs the reason for admins, without the key. If the key goes away during a countdown, nobody is sent. A `pass` section that is incomplete is a config problem like an empty host.
 - With no `pass` section nothing changes: no cookie is stored. A guarded destination will refuse those players.
 
+## Works with
+
+**Requires**
+
+Requires nothing else.
+
+**Required by**
+
+Nothing requires it.
+
 ## Install
 
 **Who can travel.** `wayport.use` is the only thing that decides who may leave through a portal or through another plugin's way in. Wayport doesn't consult Posse or any other grouping plugin. Give `wayport.use` only to the groups meant to travel, and leave it off kids' groups unless they are meant to reach the destination. It defaults to ops only.
