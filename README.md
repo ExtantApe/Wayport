@@ -81,6 +81,15 @@ destination:
 
 Until `destination.host` is set, a portal tells players it isn't set up. Ops who step in or run the command are told exactly what's wrong and which file to fix, and the console says so at startup.
 
+## Commands
+
+All of them need `wayport.admin`, which operators have by default.
+
+- `/wayport place` puts a portal where you are looking at the ground, within 8 blocks.
+- `/wayport remove [id]` removes the nearest portal, or the one with that id.
+- `/wayport list` lists every portal with its id, position and facing.
+- `/wayport go` starts a countdown for you without a portal.
+
 ## Config
 
 | Setting | Default | What it does |
