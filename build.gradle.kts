@@ -53,6 +53,7 @@ tasks.test {
 tasks.jar {
     archiveBaseName.set("Wayport")
     from("LICENSE")
+    from("NOTICE")
 }
 
 tasks.register<Jar>("callerJar") {

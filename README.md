@@ -170,4 +170,4 @@ Version 0.1.0 passed the two-server suite on all three versions, transferring bo
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+GPL 3.0 only (GPL-3.0-only). Copyright (C) 2026 EXTANT APE. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Releases before this change were MIT and stay MIT.
