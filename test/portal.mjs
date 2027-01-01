@@ -17,8 +17,8 @@ const g = await guardedPair()
 const { A_V, aDir, keyA, KEY, putKey, config, b } = g
 const WALKS = A_V !== '26.3'
 const GROUND = -60 // a flat world: feet height of someone standing on it
-const TRAVEL = /Traveling to Test Destination in 3 seconds/
-const NOT_OPEN = /This portal isn't open to you yet/
+const TRAVEL = /Traveling to Test Destination in 3s/
+const NOT_OPEN = /This portal isn't open to you/
 const T_AFTER = 3000 + 3500 + 2000 // countdown, then the status check, then slack
 
 let a = await g.startA(config({ extra: 'portals: {particles: true}\n' }))
@@ -95,7 +95,7 @@ let spot
   check('no command is mentioned', !p.chat_log.some(m => /\/wayport/.test(m)))
   await sleep(1000)
   a.send('damage walker 1')
-  await waitFor(() => said(p, /Canceled: you took damage/), 3000)
+  await waitFor(() => said(p, /Canceled: took damage/), 3000)
   check('damage cancels it, and says to step out and back in', said(p, /Step out of the portal, then back in/), p.chat_log.join(' | '))
   await sleep(T_AFTER)
   check('it does not start again while they stay in', saidCount(p, TRAVEL) === 1 && p.transfers.length === 0, `${saidCount(p, TRAVEL)} starts`)
@@ -129,7 +129,7 @@ let spot
   const p = await player('mid', { op: true })
   await stepIn(p, spot.x, spot.z)
   await sleep(T_AFTER)
-  check('with the key missing the portal is closed: told so, no countdown, no transfer', said(p, /is closed right now/) && !said(p, TRAVEL) && p.transfers.length === 0, p.chat_log.join(' | '))
+  check('with the key missing the portal is closed: told so, no countdown, no transfer', said(p, /is closed\./) && !said(p, TRAVEL) && p.transfers.length === 0, p.chat_log.join(' | '))
   check('and the reason is logged for admins', a.log.some(l => /Refused to send a player: .*transfer\.key is missing/.test(l)))
   p.quit()
   putKey(keyA, KEY)

@@ -18,7 +18,7 @@ Earlier results: It has passed a bot test suite on throwaway Paper 26.1.2, 26.2 
 2. A player walks into the portal. Walking through does nothing. They have to stop inside it. A line in chat says where it leads and that they should stand still to go.
 3. After about a third of a second of standing still, a 5-second countdown starts. The seconds show in the action bar, with a soft tick each second that rises in pitch, so it can be followed by ear too.
 4. The countdown cancels if the player moves more than 0.1 blocks, takes any damage, gets a harmful potion effect, is teleported, dies or logs out. The player hears a low note and reads why it stopped. A canceled countdown doesn't restart while they stay inside: they step out and back in and stand still to try again.
-5. At zero Wayport checks that the player still holds `wayport.use`, so a permission taken away during the countdown keeps them here, and checks the destination again. If it's up, a chime plays and the player is transferred. If not, they're told it isn't reachable, that nothing has changed, and to try again in a minute.
+5. At zero Wayport checks that the player still holds `wayport.use`, so a permission taken away during the countdown keeps them here, and checks the destination again. If it's up, a chime plays and the player is transferred. If not, they're told it's unreachable and to step out of the portal (or, with the return command, to try again soon).
 
 Players without `wayport.use` can see the portal. If they step into it they get one plain line saying it isn't open to them yet, and nothing else happens.
 
@@ -63,7 +63,7 @@ destination:
 ```
 
 - `key-file` points at the key both servers share: at least 32 random bytes, readable only by the server's user (`chmod 600`). Wayport reads it each time and never copies it into its config, logs or messages.
-- **Fail closed.** With a `pass` section, a key that is missing, shorter than 32 bytes, readable by others or unreadable closes the way. Wayport starts no countdown, tells the player "The way to ... is closed right now. You're staying here, and nothing has changed. Let a server admin know." and logs the reason for admins, without the key. If the key goes away during a countdown, nobody is sent. A `pass` section that is incomplete is a config problem like an empty host.
+- **Fail closed.** With a `pass` section, a key that is missing, shorter than 32 bytes, readable by others or unreadable closes the way. Wayport starts no countdown, tells the player "... is closed. Tell an admin." and logs the reason for admins, without the key. If the key goes away during a countdown, nobody is sent. A `pass` section that is incomplete is a config problem like an empty host.
 - With no `pass` section nothing changes: no cookie is stored. A guarded destination will refuse those players.
 
 ## Works with
