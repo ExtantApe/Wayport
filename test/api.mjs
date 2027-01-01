@@ -153,7 +153,7 @@ check('the API is registered as version 1', await api('version') === 'version 1'
   check('the permission is taken away mid-countdown', await api('revoke', 'midway') === 'revoke midway use=false')
   await sleep(AFTER)
   check('at zero they are not transferred', p.transfers.length === 0, `${p.transfers.length} transfers`)
-  check('and are told the way isn\'t open to them any more, with nothing changed', said(p, /is closed to you/), p.chat_log.join(' | '))
+  check('and are told the way isn\'t open to them any more, with nothing changed', said(p, /is closed to you/) && said(p, /Nothing changed/), p.chat_log.join(' | '))
   check('given it back, a new send goes through (the control)', await api('grant', 'midway') === 'grant midway use=true admin=false op=false' && await api('send', 'midway') === 'send midway STARTED' && await waitFor(() => p.transfers.length === 1, AFTER))
   p.quit()
 }
@@ -163,7 +163,7 @@ check('the API is registered as version 1', await api('version') === 'version 1'
   await fake.stop()
   const p = await player('late', { op: true })
   check('with the destination down a send still starts', await api('send', 'late') === 'send late STARTED')
-  check('then the player is told it isn\'t reachable', await waitFor(() => said(p, /is unreachable/), 6000), p.chat_log.join(' | '))
+  check('then the player is told it isn\'t reachable', await waitFor(() => said(p, /is unreachable/), 6000) && said(p, /Nothing changed/), p.chat_log.join(' | '))
   await sleep(AFTER)
   check('and is not transferred', p.transfers.length === 0)
   p.quit()
@@ -180,7 +180,7 @@ await boot(config({ pass: '  pass: {server: arrival-test, key-file: Waystation/t
   check('with the pass key missing the player is still ALLOWED to ask', await api('access', 'shut') === 'access shut ALLOWED mayUse=true')
   check('but send answers CLOSED', await api('send', 'shut') === 'send shut CLOSED')
   await sleep(AFTER)
-  check('the player is told the way is closed, with no countdown and no transfer', said(p, /is closed\./) && !said(p, TRAVEL) && p.transfers.length === 0, p.chat_log.join(' | '))
+  check('the player is told the way is closed, with no countdown and no transfer', said(p, /is closed\. Nothing changed/) && !said(p, TRAVEL) && p.transfers.length === 0, p.chat_log.join(' | '))
   check('and the reason is logged for admins', s.log.some(l => /Refused to send a player: .*transfer\.key is missing/.test(l)))
   p.quit()
 }

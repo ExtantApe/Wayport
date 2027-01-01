@@ -96,7 +96,7 @@ let spot
   await sleep(1000)
   a.send('damage walker 1')
   await waitFor(() => said(p, /Canceled: took damage/), 3000)
-  check('damage cancels it, and says to step out and back in', said(p, /Step out of the portal, then back in/), p.chat_log.join(' | '))
+  check('damage cancels it, and says to step out and back in', said(p, /Step out and back in; stand still/), p.chat_log.join(' | '))
   await sleep(T_AFTER)
   check('it does not start again while they stay in', saidCount(p, TRAVEL) === 1 && p.transfers.length === 0, `${saidCount(p, TRAVEL)} starts`)
   await stepOut(p)

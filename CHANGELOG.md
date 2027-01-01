@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Shorter player messages, all now fit on one chat line with a 12-letter destination name. The return countdown's start line no longer names the destination (the action bar countdown still does). Servers upgrading keep the wording already saved in their `config.yml`. Not built or tested yet: Mac builds are on hold. The bot suites' expected wording was updated but not run, and nothing was seen in a real game client.
+- Shorter player messages, all now fit on one chat line with a 12-letter destination name. The return countdown's start line no longer names the destination (the action bar countdown still does). Refusals still say nothing changed, and cancel lines still say to stand still. Servers upgrading keep the wording already saved in their `config.yml`. Not built or tested yet: Mac builds are on hold. The bot suites' expected wording was updated but not run, and nothing was seen in a real game client.
 
 ## 0.5.1
 
