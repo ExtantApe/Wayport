@@ -62,7 +62,7 @@ destination:
       await sleep(800)
       p.chat('/wayport')
       const end = Date.now() + waitMs
-      while (Date.now() < end && p.transfers.length === 0 && !said(p, /closed right now/)) await sleep(100)
+      while (Date.now() < end && p.transfers.length === 0 && !said(p, /is closed\./)) await sleep(100)
       return p
     },
     /** Connects to B as a transferred player carrying the sender's cookies. */

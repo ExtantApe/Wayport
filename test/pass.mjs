@@ -40,7 +40,7 @@ const closedBehaviors = async (label, setup, undo, logRe) => {
   const from = a.log.length
   const p = await sendFromA(4000)
   await sleep(500)
-  check(`${label}: the player is told the way is closed, with no countdown`, said(p, /The way to Test Destination is closed right now/) && !said(p, /Returning to/) && p.transfers.length === 0, p.chat_log.join(' | '))
+  check(`${label}: the player is told the way is closed, with no countdown`, said(p, /Test Destination is closed\./) && !said(p, /Returning in/) && p.transfers.length === 0, p.chat_log.join(' | '))
   check(`${label}: the reason is logged for admins`, a.since(from).some(l => logRe.test(l)), a.since(from).filter(l => /Wayport/.test(l)).join(' | '))
   p.quit(); await sleep(300)
   undo()
@@ -55,7 +55,7 @@ await closedBehaviors('key readable by others', () => putKey(keyA, KEY, 0o644), 
   p.chat('/wayport'); await sleep(1200)
   unlinkSync(keyA)
   await sleep(4500)
-  check('a key removed mid-countdown stops the transfer and tells the player', p.transfers.length === 0 && said(p, /is closed right now/), p.chat_log.join(' | '))
+  check('a key removed mid-countdown stops the transfer and tells the player', p.transfers.length === 0 && said(p, /is closed\./), p.chat_log.join(' | '))
   p.quit(); putKey(keyA, KEY); await sleep(300)
 }
 // 4. A key that doesn't match B's: B refuses it.
@@ -90,7 +90,7 @@ await startA(config())
 check('a missing key at startup is logged as severe', a.log.some(l => /SEVERE|\[Wayport\].*The destination needs a pass, but transfer\.key is missing/.test(l)), a.log.filter(l => /Wayport/.test(l)).join(' | '))
 {
   const p = await sendFromA(4000)
-  check('and A refuses to start a countdown', said(p, /closed right now/) && p.transfers.length === 0, p.chat_log.join(' | '))
+  check('and A refuses to start a countdown', said(p, /is closed\./) && p.transfers.length === 0, p.chat_log.join(' | '))
   p.quit()
 }
 check('the key never appears in either log', noKeyInLog(a) && noKeyInLog(b))
